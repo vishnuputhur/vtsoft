@@ -4,43 +4,48 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CSHCS - Daily Accounts & Cash Book</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Firebase SDKs (Compat Version) -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; }
-        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04); }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04); }
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: white; }
+            .card-shadow { box-shadow: none; border: 1px solid #cbd5e1; }
+        }
     </style>
 </head>
 <body class="text-slate-800">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white transition-all"></div>
 
     <!-- ==================== 1. LOGIN SCREEN ==================== -->
     <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
         <div class="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
             <div class="text-center mb-6">
-                <div class="w-16 h-16 bg-blue-900 text-white rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold">
+                <div class="w-16 h-16 bg-blue-900 text-white rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold shadow-lg">
                     <i class="fa-solid fa-building-columns"></i>
                 </div>
                 <h1 class="text-xl font-bold text-slate-900">Cochin Shipyard Staff Co-op</h1>
-                <p class="text-sm text-slate-500">House Construction Society - Accounts Portal</p>
+                <p class="text-sm text-slate-500">House Construction Society • Accounts Portal</p>
             </div>
             
             <form id="login-form" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Enter Access PIN</label>
-                    <input type="password" id="pin-input" maxlength="6" placeholder="••••" required
+                    <label class="block text-sm font-medium text-slate-700 mb-1 text-center">Enter Personal Access PIN</label>
+                    <input type="password" id="pin-input" inputmode="numeric" maxlength="6" placeholder="••••" required
                         class="w-full text-center text-2xl tracking-widest font-bold px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:outline-none">
                 </div>
-                <p id="login-status" class="text-slate-500 text-xs text-center">Connecting to server...</p>
-                <p id="login-error" class="text-red-600 text-sm text-center hidden">Invalid PIN. Please try again.</p>
-                <button type="submit" id="btn-login" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-3 rounded-xl transition">
+                <p id="login-error" class="text-red-600 text-sm text-center hidden font-medium">Invalid PIN. Please check and try again.</p>
+                <button type="submit" id="btn-login" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-3 rounded-xl transition shadow">
                     Login to Portal <i class="fa-solid fa-arrow-right ml-2"></i>
                 </button>
             </form>
+            <p class="text-[11px] text-center text-slate-400 mt-6">Authorized Personnel Only • Real-time Cloud Sync</p>
         </div>
     </div>
 
@@ -48,68 +53,962 @@
     <div id="app-screen" class="hidden min-h-screen flex flex-col">
         
         <!-- Top Navbar -->
-        <header class="bg-blue-950 text-white sticky top-0 z-30 shadow-md">
-            <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
-                <div>
-                    <h1 class="font-bold text-base md:text-lg leading-tight">CSHCS Accounts</h1>
-                    <p class="text-xs text-blue-300" id="user-badge">Logged in as: User</p>
+        <header class="bg-blue-950 text-white sticky top-0 z-30 shadow-md no-print">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 bg-blue-800 rounded-lg flex items-center justify-center text-amber-400">
+                        <i class="fa-solid fa-building-columns"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-sm md:text-lg leading-tight">CSHCS Accounts Portal</h1>
+                        <p class="text-xs text-blue-300" id="user-badge">User</p>
+                    </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button id="btn-settings" onclick="openSettingsModal()" class="hidden bg-blue-800 hover:bg-blue-700 text-xs px-3 py-2 rounded-lg font-medium">
-                        <i class="fa-solid fa-sliders mr-1"></i> Settings
+                    <button id="btn-settings" onclick="openSettingsModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-2 rounded-lg transition shadow">
+                        <i class="fa-solid fa-gear mr-1"></i> Settings
                     </button>
-                    <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-xs px-3 py-2 rounded-lg font-medium">
-                        <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-xs px-3 py-2 rounded-lg font-medium transition">
+                        <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden sm:inline">Logout</span>
                     </button>
                 </div>
             </div>
         </header>
 
-        <main class="flex-grow max-w-6xl w-full mx-auto p-4 space-y-6">
+        <main class="flex-grow max-w-7xl w-full mx-auto p-4 space-y-6">
 
-            <!-- LIVE BALANCES DASHBOARD -->
+            <!-- LIVE BALANCES DASHBOARD (Treasurer, President, Secretary) -->
             <section id="balance-section" class="hidden">
-                <div class="flex justify-between items-center mb-3">
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Live Fund Position</h2>
-                    <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full font-semibold">
-                        <i class="fa-solid fa-circle text-[8px] mr-1 animate-pulse"></i> Real-time
+                <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600">Live Fund Position</h2>
+                        <span id="pending-alert-badge" class="hidden text-xs bg-red-100 text-red-700 border border-red-300 px-2.5 py-0.5 rounded-full font-bold">
+                            <i class="fa-solid fa-circle-exclamation mr-1"></i> <span id="pending-count">0</span> Pending Approval
+                        </span>
+                    </div>
+                    <span id="db-status" class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-semibold no-print">
+                        <i class="fa-solid fa-circle text-[8px] mr-1 animate-pulse"></i> Real-time Sync
                     </span>
                 </div>
                 
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <!-- Cash in Hand -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white p-4 rounded-xl border-l-4 border-emerald-500 card-shadow">
                         <div class="flex justify-between items-start">
                             <div>
-                                <p class="text-xs text-slate-500 font-semibold">CASH IN HAND</p>
+                                <p class="text-xs text-slate-500 font-bold uppercase">Cash in Hand</p>
                                 <h3 class="text-2xl font-bold text-slate-800 mt-1" id="bal-cash">₹0.00</h3>
                             </div>
-                            <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i class="fa-solid fa-wallet"></i></span>
+                            <span class="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg"><i class="fa-solid fa-wallet text-lg"></i></span>
                         </div>
                     </div>
 
-                    <!-- Bank Account 1 -->
                     <div class="bg-white p-4 rounded-xl border-l-4 border-blue-600 card-shadow">
                         <div class="flex justify-between items-start">
                             <div>
-                                <p class="text-xs text-slate-500 font-semibold" id="label-bank1">BANK ACCOUNT 1</p>
+                                <p class="text-xs text-slate-500 font-bold uppercase" id="label-bank1">BANK ACCOUNT 1</p>
                                 <h3 class="text-2xl font-bold text-slate-800 mt-1" id="bal-bank1">₹0.00</h3>
                             </div>
-                            <span class="p-2 bg-blue-50 text-blue-600 rounded-lg"><i class="fa-solid fa-landmark"></i></span>
+                            <span class="p-2.5 bg-blue-50 text-blue-600 rounded-lg"><i class="fa-solid fa-landmark text-lg"></i></span>
                         </div>
                     </div>
 
-                    <!-- Bank Account 2 -->
                     <div class="bg-white p-4 rounded-xl border-l-4 border-indigo-600 card-shadow">
                         <div class="flex justify-between items-start">
                             <div>
-                                <p class="text-xs text-slate-500 font-semibold" id="label-bank2">BANK ACCOUNT 2</p>
+                                <p class="text-xs text-slate-500 font-bold uppercase" id="label-bank2">BANK ACCOUNT 2</p>
                                 <h3 class="text-2xl font-bold text-slate-800 mt-1" id="bal-bank2">₹0.00</h3>
                             </div>
-                            <span class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i class="fa-solid fa-building-columns"></i></span>
+                            <span class="p-2.5 bg-indigo-50 text-indigo-600 rounded-lg"><i class="fa-solid fa-building-columns text-lg"></i></span>
                         </div>
                     </div>
 
-                    <!-- Total Funds -->
                     <div class="bg-slate-800 text-white p-4 rounded-xl card-shadow">
                         <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs text-slate-300 font-bold uppercase">Total Available Funds</p>
+                                <h3 class="text-2xl font-bold text-amber-400 mt-1" id="bal-total">₹0.00</h3>
+                            </div>
+                            <span class="p-2.5 bg-slate-700 text-amber-400 rounded-lg"><i class="fa-solid fa-sack-dollar text-lg"></i></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STAFF & TREASURER DATA ENTRY FORM -->
+            <section id="entry-section" class="hidden bg-white p-5 rounded-xl card-shadow border border-slate-200 no-print transition-all">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square text-blue-600"></i> 
+                        <span id="form-title">New Daily Entry (Receipt / Payment)</span>
+                    </h2>
+                    <span class="text-xs font-medium text-slate-500" id="entry-role-note">Pending Treasurer Approval</span>
+                </div>
+                
+                <form id="transaction-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+                    <input type="hidden" id="edit-doc-id">
+                    
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+                        <input type="date" id="tx-date" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Voucher / Ref No</label>
+                        <input type="text" id="tx-voucher" placeholder="e.g. V-104" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Type *</label>
+                        <select id="tx-type" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-blue-500">
+                            <option value="RECEIPT" class="text-emerald-700">Receipt (വരവ് +)</option>
+                            <option value="PAYMENT" class="text-red-700">Payment (ചെലവ് -)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Account *</label>
+                        <select id="tx-account" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="CASH">Cash in Hand</option>
+                            <option value="BANK1">Bank Account 1</option>
+                            <option value="BANK2">Bank Account 2</option>
+                        </select>
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (₹) *</label>
+                        <input type="number" step="0.01" min="0.01" id="tx-amount" placeholder="0.00" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-4">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Particulars / Description *</label>
+                        <input type="text" id="tx-desc" placeholder="Member name, cheque no, expense purpose..." required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-2 flex items-end gap-2">
+                        <button type="submit" id="btn-submit-tx" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 px-4 rounded-lg text-sm transition shadow">
+                            <i class="fa-solid fa-plus mr-1"></i> Save Entry
+                        </button>
+                        <button type="button" id="btn-cancel-edit" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 px-3 rounded-lg text-sm">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- TRANSACTIONS LEDGER / DAY BOOK -->
+            <section class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Day Book & Transaction Register</h2>
+                        <p class="text-xs text-slate-500" id="ledger-summary">Loading records...</p>
+                    </div>
+                    
+                    <!-- Filters & Export -->
+                    <div class="flex flex-wrap gap-2 w-full lg:w-auto no-print">
+                        <input type="text" id="filter-search" oninput="renderTransactions()" placeholder="Search name/voucher..." class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs w-36 sm:w-40">
+                        <input type="date" id="filter-date" onchange="renderTransactions()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                        <select id="filter-account" onchange="renderTransactions()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                            <option value="ALL">All Accounts</option>
+                            <option value="CASH">Cash in Hand</option>
+                            <option value="BANK1" id="opt-filter-bank1">Bank 1</option>
+                            <option value="BANK2" id="opt-filter-bank2">Bank 2</option>
+                        </select>
+                        <select id="filter-status" onchange="renderTransactions()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                            <option value="ALL">All Status</option>
+                            <option value="PENDING">Pending (Red)</option>
+                            <option value="APPROVED">Approved (Green)</option>
+                        </select>
+                        <button onclick="clearFilters()" class="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg font-medium">Reset</button>
+                        <button onclick="exportCSV()" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg font-medium">
+                            <i class="fa-solid fa-file-excel mr-1"></i> Excel
+                        </button>
+                        <button onclick="window.print()" class="text-xs bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg font-medium">
+                            <i class="fa-solid fa-print mr-1"></i> Print
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Responsive Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                <th class="p-3">Date / V.No</th>
+                                <th class="p-3">Particulars</th>
+                                <th class="p-3">Account</th>
+                                <th class="p-3 text-right">Receipt (+)</th>
+                                <th class="p-3 text-right">Payment (-)</th>
+                                <th class="p-3 text-center">Entered By</th>
+                                <th class="p-3 text-center">Status</th>
+                                <th class="p-3 text-center no-print" id="th-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tx-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== 3. SETTINGS MODAL (TREASURER ONLY) ==================== -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-sliders text-blue-700 mr-2"></i>Society Portal Settings</h3>
+                    <p class="text-xs text-slate-500">Manage Staff Accounts, Access PINs, Bank Names & Opening Balances</p>
+                </div>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex gap-2 border-b mb-5">
+                <button type="button" onclick="switchSettingsTab('users')" id="tab-btn-users" class="px-4 py-2 text-sm font-bold border-b-2 border-blue-700 text-blue-700">
+                    <i class="fa-solid fa-users mr-1"></i> Users & PINs
+                </button>
+                <button type="button" onclick="switchSettingsTab('banks')" id="tab-btn-banks" class="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800">
+                    <i class="fa-solid fa-landmark mr-1"></i> Banks & Opening Bal
+                </button>
+            </div>
+
+            <!-- TAB 1: USERS & PIN MANAGEMENT -->
+            <div id="settings-tab-users" class="space-y-5">
+                <!-- Add / Edit User Form -->
+                <form id="user-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <input type="hidden" id="edit-old-pin">
+                    <div class="flex justify-between items-center">
+                        <h4 id="user-form-title" class="text-xs font-bold uppercase text-blue-800">Add New User</h4>
+                        <button type="button" id="btn-cancel-user-edit" onclick="resetUserForm()" class="hidden text-xs text-red-600 font-semibold hover:underline">Cancel Edit</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Name *</label>
+                            <input type="text" id="user-name-input" placeholder="e.g. Suresh" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Role *</label>
+                            <select id="user-role-input" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+                                <option value="STAFF">Staff (Entry Only)</option>
+                                <option value="VIEWER">Viewer (Pres / Sec)</option>
+                                <option value="TREASURER">Treasurer (Admin)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Access PIN *</label>
+                            <input type="text" id="user-pin-input" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="4-6 digits" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white font-mono font-bold">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" id="btn-save-user" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 px-3 rounded-lg text-sm">
+                                <i class="fa-solid fa-user-plus mr-1"></i> Add User
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Existing Users List -->
+                <div>
+                    <h4 class="text-xs font-bold uppercase text-slate-500 mb-2">Active Portal Users</h4>
+                    <div class="border rounded-xl overflow-hidden">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-100 text-xs text-slate-600 uppercase">
+                                <tr>
+                                    <th class="p-2.5">Name</th>
+                                    <th class="p-2.5">Role</th>
+                                    <th class="p-2.5">PIN</th>
+                                    <th class="p-2.5 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-list-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: BANKS & OPENING BALANCES -->
+            <div id="settings-tab-banks" class="hidden">
+                <form id="bank-settings-form" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Bank Account 1 Name *</label>
+                            <input type="text" id="set-bank1-name" placeholder="e.g. SBI Main Account" required class="w-full px-3 py-2 border rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Bank Account 2 Name *</label>
+                            <input type="text" id="set-bank2-name" placeholder="e.g. Dist. Co-op Bank" required class="w-full px-3 py-2 border rounded-lg text-sm">
+                        </div>
+                    </div>
+
+                    <hr class="my-2">
+                    <p class="text-xs font-bold uppercase text-slate-500">Opening Balances</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Opening Cash (₹)</label>
+                            <input type="number" step="0.01" id="set-op-cash" required class="w-full px-3 py-2 border rounded-lg text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" id="lbl-set-op-bank1">Opening Bank 1 (₹)</label>
+                            <input type="number" step="0.01" id="set-op-bank1" required class="w-full px-3 py-2 border rounded-lg text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" id="lbl-set-op-bank2">Opening Bank 2 (₹)</label>
+                            <input type="number" step="0.01" id="set-op-bank2" required class="w-full px-3 py-2 border rounded-lg text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-4">
+                        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm font-medium">Close</button>
+                        <button type="submit" class="px-5 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-lg text-sm font-semibold shadow">
+                            <i class="fa-solid fa-save mr-1"></i> Save Bank & Balance Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT & FIREBASE LOGIC ==================== -->
+    <script>
+        // 1. FIREBASE CONFIGURATION (vtsoftbank)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCAm8GPKNQ0vISkGrO_7vWQhqXVShfz0h8",
+            authDomain: "vtsoftbank.firebaseapp.com",
+            projectId: "vtsoftbank",
+            storageBucket: "vtsoftbank.firebasestorage.app",
+            messagingSenderId: "712054639914",
+            appId: "1:712054639914:web:c23ac59056ee4161f1a253",
+            measurementId: "G-GQWERRKWZD"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.firestore();
+
+        // 2. ONLY TREASURER AS DEFAULT (No dummy staff/viewers)
+        const DEFAULT_USERS = {
+            "9999": { name: "Vishnu T (Treasurer)", role: "TREASURER" }
+        };
+
+        let appUsers = { ...DEFAULT_USERS };
+        let bankNames = {
+            CASH: "Cash in Hand",
+            BANK1: "Bank Account 1",
+            BANK2: "Bank Account 2"
+        };
+        let openingBalances = { cash: 0, bank1: 0, bank2: 0 };
+        let currentUser = null;
+        let allTransactions = [];
+
+        document.getElementById('tx-date').valueAsDate = new Date();
+
+        // Safe HTML Escaping
+        function esc(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+        }
+
+        function showToast(msg, isError = false) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white transition-all ${isError ? 'bg-red-600' : 'bg-emerald-600'}`;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        // Load Settings from Firestore on Startup
+        async function loadInitialConfig() {
+            try {
+                const configDoc = await db.collection('settings').doc('app_config').get();
+                if (configDoc.exists) {
+                    const data = configDoc.data();
+                    if (data.users && Object.keys(data.users).length > 0) {
+                        appUsers = data.users;
+                    }
+                    if (data.bankNames) {
+                        bankNames = { ...bankNames, ...data.bankNames };
+                    }
+                    if (data.openingBalances) {
+                        openingBalances = data.openingBalances;
+                    }
+                } else {
+                    const opDoc = await db.collection('settings').doc('opening_balances').get();
+                    if (opDoc.exists) {
+                        openingBalances = opDoc.data();
+                    }
+                }
+            } catch (e) {
+                console.warn("Config load fallback:", e.message);
+            }
+            applyBankLabels();
+        }
+
+        function applyBankLabels() {
+            document.getElementById('label-bank1').innerText = bankNames.BANK1.toUpperCase();
+            document.getElementById('label-bank2').innerText = bankNames.BANK2.toUpperCase();
+            document.getElementById('opt-filter-bank1').innerText = bankNames.BANK1;
+            document.getElementById('opt-filter-bank2').innerText = bankNames.BANK2;
+
+            const txAcc = document.getElementById('tx-account');
+            txAcc.options[0].text = bankNames.CASH;
+            txAcc.options[1].text = bankNames.BANK1;
+            txAcc.options[2].text = bankNames.BANK2;
+        }
+
+        // 3. LOGIN HANDLER
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-login');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Verifying...';
+
+            await loadInitialConfig();
+
+            const pin = document.getElementById('pin-input').value.trim();
+            if (appUsers[pin]) {
+                currentUser = { pin, ...appUsers[pin] };
+                sessionStorage.setItem('cshcs_user_v3', JSON.stringify(currentUser));
+                document.getElementById('login-error').classList.add('hidden');
+                initApp();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+            btn.disabled = false;
+            btn.innerHTML = 'Login to Portal <i class="fa-solid fa-arrow-right ml-2"></i>';
+        });
+
+        function logout() {
+            sessionStorage.removeItem('cshcs_user_v3');
+            location.reload();
+        }
+
+        window.onload = async () => {
+            await loadInitialConfig();
+            const saved = sessionStorage.getItem('cshcs_user_v3');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (appUsers[parsed.pin]) {
+                    currentUser = { pin: parsed.pin, ...appUsers[parsed.pin] };
+                    initApp();
+                }
+            }
+        };
+
+        function initApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            document.getElementById('user-badge').innerText = `${currentUser.name} (${currentUser.role})`;
+
+            if (currentUser.role === 'STAFF') {
+                document.getElementById('entry-section').classList.remove('hidden');
+                document.getElementById('balance-section').classList.add('hidden');
+                document.getElementById('th-actions').classList.add('hidden');
+                document.getElementById('btn-settings').classList.add('hidden');
+                document.getElementById('entry-role-note').innerText = "Entries stay Red until Treasurer approves";
+            } 
+            else if (currentUser.role === 'TREASURER') {
+                document.getElementById('balance-section').classList.remove('hidden');
+                document.getElementById('entry-section').classList.remove('hidden');
+                document.getElementById('btn-settings').classList.remove('hidden');
+                document.getElementById('th-actions').classList.remove('hidden');
+                document.getElementById('entry-role-note').innerText = "Auto-approved (Green) as Treasurer";
+            } 
+            else if (currentUser.role === 'VIEWER') {
+                document.getElementById('balance-section').classList.remove('hidden');
+                document.getElementById('entry-section').classList.add('hidden');
+                document.getElementById('th-actions').classList.add('hidden');
+                document.getElementById('btn-settings').classList.add('hidden');
+            }
+
+            listenToDatabase();
+        }
+
+        // 4. REAL-TIME FIRESTORE LISTENERS
+        function listenToDatabase() {
+            db.collection('settings').doc('app_config').onSnapshot((doc) => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    if (data.users) appUsers = data.users;
+                    if (data.bankNames) {
+                        bankNames = { ...bankNames, ...data.bankNames };
+                        applyBankLabels();
+                    }
+                    if (data.openingBalances) {
+                        openingBalances = data.openingBalances;
+                    }
+                    renderUsersTable();
+                    calculateAndRender();
+                }
+            });
+
+            db.collection('transactions').onSnapshot((snapshot) => {
+                allTransactions = [];
+                snapshot.forEach((doc) => {
+                    allTransactions.push({ id: doc.id, ...doc.data() });
+                });
+                allTransactions.sort((a, b) => ((b.date || '').localeCompare(a.date || '')) || ((b.createdAt || 0) - (a.createdAt || 0)));
+                calculateAndRender();
+            }, (err) => {
+                const statusBadge = document.getElementById('db-status');
+                if (statusBadge) {
+                    statusBadge.className = "text-xs bg-red-100 text-red-800 px-2.5 py-1 rounded-full font-semibold";
+                    statusBadge.innerText = "Sync Error: " + err.code;
+                }
+            });
+        }
+
+        // 5. CALCULATE BALANCES & RENDER LEDGER
+        function calculateAndRender() {
+            let cash = parseFloat(openingBalances.cash || 0);
+            let bank1 = parseFloat(openingBalances.bank1 || 0);
+            let bank2 = parseFloat(openingBalances.bank2 || 0);
+            let pendingCount = 0;
+
+            allTransactions.forEach(tx => {
+                if (tx.status !== 'APPROVED') pendingCount++;
+
+                const amt = parseFloat(tx.amount || 0);
+                if (tx.type === 'RECEIPT') {
+                    if (tx.account === 'CASH') cash += amt;
+                    if (tx.account === 'BANK1') bank1 += amt;
+                    if (tx.account === 'BANK2') bank2 += amt;
+                } else if (tx.type === 'PAYMENT') {
+                    if (tx.account === 'CASH') cash -= amt;
+                    if (tx.account === 'BANK1') bank1 -= amt;
+                    if (tx.account === 'BANK2') bank2 -= amt;
+                } else if (tx.type === 'CONTRA') {
+                    // Backward compatibility if any old contra entry exists
+                    if (tx.account === 'CASH') cash -= amt;
+                    if (tx.account === 'BANK1') bank1 -= amt;
+                    if (tx.account === 'BANK2') bank2 -= amt;
+                    if (tx.toAccount === 'CASH') cash += amt;
+                    if (tx.toAccount === 'BANK1') bank1 += amt;
+                    if (tx.toAccount === 'BANK2') bank2 += amt;
+                }
+            });
+
+            const formatINR = (num) => "₹" + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            document.getElementById('bal-cash').innerText = formatINR(cash);
+            document.getElementById('bal-bank1').innerText = formatINR(bank1);
+            document.getElementById('bal-bank2').innerText = formatINR(bank2);
+            document.getElementById('bal-total').innerText = formatINR(cash + bank1 + bank2);
+
+            const pendingBadge = document.getElementById('pending-alert-badge');
+            if (pendingCount > 0) {
+                pendingBadge.classList.remove('hidden');
+                document.getElementById('pending-count').innerText = pendingCount;
+            } else {
+                pendingBadge.classList.add('hidden');
+            }
+
+            renderTransactions();
+        }
+
+        function renderTransactions() {
+            const tbody = document.getElementById('tx-table-body');
+            tbody.innerHTML = '';
+
+            const search = document.getElementById('filter-search').value.toLowerCase().trim();
+            const filterDate = document.getElementById('filter-date').value;
+            const filterAccount = document.getElementById('filter-account').value;
+            const filterStatus = document.getElementById('filter-status').value;
+
+            const filtered = allTransactions.filter(tx => {
+                if (filterDate && tx.date !== filterDate) return false;
+                if (filterStatus !== 'ALL' && tx.status !== filterStatus) return false;
+                if (filterAccount !== 'ALL' && tx.account !== filterAccount) return false;
+                if (search) {
+                    const matchDesc = (tx.desc || '').toLowerCase().includes(search);
+                    const matchVoucher = (tx.voucher || '').toLowerCase().includes(search);
+                    const matchUser = (tx.enteredBy || '').toLowerCase().includes(search);
+                    if (!matchDesc && !matchVoucher && !matchUser) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('ledger-summary').innerText = `Showing ${filtered.length} of ${allTransactions.length} entries`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400">No transactions found.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(tx => {
+                const isReceipt = tx.type === 'RECEIPT';
+                const isPayment = tx.type === 'PAYMENT';
+                const isApproved = tx.status === 'APPROVED';
+
+                // RED for Unapproved (Pending), GREEN for Approved
+                const rowColorClass = isApproved
+                    ? 'bg-emerald-50/70 hover:bg-emerald-100/70 border-l-4 border-l-emerald-600'
+                    : 'bg-red-50 hover:bg-red-100/80 border-l-4 border-l-red-600';
+
+                const statusBadge = isApproved
+                    ? `<span class="bg-emerald-600 text-white text-[11px] px-2.5 py-1 rounded-full font-bold shadow-sm"><i class="fa-solid fa-check-double mr-1"></i>Approved</span>`
+                    : `<span class="bg-red-600 text-white text-[11px] px-2.5 py-1 rounded-full font-bold shadow-sm"><i class="fa-solid fa-clock mr-1"></i>Pending</span>`;
+
+                let actionButtons = '';
+                if (currentUser.role === 'TREASURER') {
+                    actionButtons = `
+                        <td class="p-3 text-center whitespace-nowrap space-x-1 no-print">
+                            ${!isApproved 
+                                ? `<button onclick="approveTx('${tx.id}')" title="Approve (Turn Green)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm"><i class="fa-solid fa-check mr-1"></i>OK</button>` 
+                                : `<button onclick="unapproveTx('${tx.id}')" title="Mark Pending (Red)" class="bg-amber-500 hover:bg-amber-600 text-white px-2 py-1.5 rounded-lg text-xs"><i class="fa-solid fa-rotate-left"></i></button>`
+                            }
+                            <button onclick="editTx('${tx.id}')" title="Edit Entry" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1.5 rounded-lg text-xs"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteTx('${tx.id}')" title="Delete Entry" class="bg-red-600 hover:bg-red-700 text-white px-2 py-1.5 rounded-lg text-xs"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    `;
+                }
+
+                const accDisplay = esc(bankNames[tx.account] || tx.account);
+
+                const row = `
+                    <tr class="transition ${rowColorClass}">
+                        <td class="p-3 whitespace-nowrap">
+                            <div class="font-bold text-slate-900">${esc(tx.date)}</div>
+                            <div class="text-xs text-slate-600 font-mono">${esc(tx.voucher || '-')}</div>
+                        </td>
+                        <td class="p-3">
+                            <div class="font-semibold text-slate-900">${esc(tx.desc)}</div>
+                        </td>
+                        <td class="p-3 text-xs font-bold text-slate-700 whitespace-nowrap">${accDisplay}</td>
+                        <td class="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">
+                            ${isReceipt ? '₹' + parseFloat(tx.amount).toLocaleString('en-IN', {minimumFractionDigits:2}) : '-'}
+                        </td>
+                        <td class="p-3 text-right font-bold text-red-700 whitespace-nowrap">
+                            ${isPayment ? '₹' + parseFloat(tx.amount).toLocaleString('en-IN', {minimumFractionDigits:2}) : '-'}
+                        </td>
+                        <td class="p-3 text-center text-xs">
+                            <div class="font-semibold text-slate-800">${esc(tx.enteredBy)}</div>
+                            ${tx.editedBy ? `<div class="text-[10px] text-blue-700 font-medium">Edited: ${esc(tx.editedBy)}</div>` : ''}
+                        </td>
+                        <td class="p-3 text-center whitespace-nowrap">${statusBadge}</td>
+                        ${actionButtons}
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // 6. TRANSACTION FORM SUBMISSION (ADD & EDIT)
+        document.getElementById('transaction-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-tx');
+            btn.disabled = true;
+
+            const editId = document.getElementById('edit-doc-id').value.trim();
+            const payload = {
+                date: document.getElementById('tx-date').value,
+                voucher: document.getElementById('tx-voucher').value.trim(),
+                type: document.getElementById('tx-type').value,
+                account: document.getElementById('tx-account').value,
+                amount: parseFloat(document.getElementById('tx-amount').value),
+                desc: document.getElementById('tx-desc').value.trim(),
+            };
+
+            try {
+                if (editId) {
+                    await db.collection('transactions').doc(editId).update({
+                        ...payload,
+                        editedBy: currentUser.name,
+                        editedAt: Date.now()
+                    });
+                    showToast("Entry updated successfully!");
+                } else {
+                    await db.collection('transactions').add({
+                        ...payload,
+                        enteredBy: currentUser.name,
+                        status: currentUser.role === 'TREASURER' ? 'APPROVED' : 'PENDING',
+                        createdAt: Date.now()
+                    });
+                    showToast(currentUser.role === 'TREASURER' ? "Entry saved & approved!" : "Entry submitted for Treasurer approval!");
+                }
+                resetForm();
+            } catch (err) {
+                showToast("Error: " + err.message, true);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        function resetForm() {
+            document.getElementById('transaction-form').reset();
+            document.getElementById('edit-doc-id').value = '';
+            document.getElementById('tx-date').valueAsDate = new Date();
+            document.getElementById('form-title').innerText = "New Daily Entry (Receipt / Payment)";
+            document.getElementById('btn-submit-tx').innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Save Entry';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+            document.getElementById('entry-section').classList.remove('ring-2', 'ring-blue-500');
+        }
+
+        // 7. TREASURER ACTIONS (APPROVE, UNAPPROVE, EDIT, DELETE)
+        async function approveTx(id) {
+            try {
+                await db.collection('transactions').doc(id).update({
+                    status: 'APPROVED',
+                    approvedBy: currentUser.name,
+                    approvedAt: Date.now()
+                });
+                showToast("Entry Approved (Green)!");
+            } catch (err) {
+                showToast("Approve failed: " + err.message, true);
+            }
+        }
+
+        async function unapproveTx(id) {
+            try {
+                await db.collection('transactions').doc(id).update({
+                    status: 'PENDING'
+                });
+                showToast("Moved back to Pending (Red)");
+            } catch (err) {
+                showToast("Error: " + err.message, true);
+            }
+        }
+
+        function editTx(id) {
+            const tx = allTransactions.find(t => t.id === id);
+            if (!tx) return;
+            document.getElementById('edit-doc-id').value = tx.id;
+            document.getElementById('tx-date').value = tx.date;
+            document.getElementById('tx-voucher').value = tx.voucher || '';
+            document.getElementById('tx-type').value = (tx.type === 'PAYMENT') ? 'PAYMENT' : 'RECEIPT';
+            document.getElementById('tx-account').value = tx.account || 'CASH';
+            document.getElementById('tx-amount').value = tx.amount;
+            document.getElementById('tx-desc').value = tx.desc || '';
+
+            document.getElementById('form-title').innerText = "Editing Transaction (Treasurer Mode)";
+            document.getElementById('btn-submit-tx').innerHTML = '<i class="fa-solid fa-save mr-1"></i> Update Entry';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            document.getElementById('entry-section').classList.add('ring-2', 'ring-blue-500');
+            document.getElementById('entry-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        async function deleteTx(id) {
+            if (confirm("Are you sure you want to permanently delete this entry?")) {
+                try {
+                    await db.collection('transactions').doc(id).delete();
+                    showToast("Entry deleted.");
+                } catch (err) {
+                    showToast("Delete failed: " + err.message, true);
+                }
+            }
+        }
+
+        // 8. SETTINGS MODAL (CLEAN OVERWRITE - NO MERGE BUG)
+        function openSettingsModal() {
+            resetUserForm();
+            document.getElementById('set-bank1-name').value = bankNames.BANK1;
+            document.getElementById('set-bank2-name').value = bankNames.BANK2;
+            document.getElementById('set-op-cash').value = openingBalances.cash || 0;
+            document.getElementById('set-op-bank1').value = openingBalances.bank1 || 0;
+            document.getElementById('set-op-bank2').value = openingBalances.bank2 || 0;
+            document.getElementById('lbl-set-op-bank1').innerText = `Opening ${bankNames.BANK1} (₹)`;
+            document.getElementById('lbl-set-op-bank2').innerText = `Opening ${bankNames.BANK2} (₹)`;
+
+            renderUsersTable();
+            document.getElementById('settings-modal').classList.remove('hidden');
+            document.getElementById('settings-modal').classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+            document.getElementById('settings-modal').classList.remove('flex');
+        }
+
+        function switchSettingsTab(tab) {
+            const tabUsers = document.getElementById('settings-tab-users');
+            const tabBanks = document.getElementById('settings-tab-banks');
+            const btnUsers = document.getElementById('tab-btn-users');
+            const btnBanks = document.getElementById('tab-btn-banks');
+
+            if (tab === 'users') {
+                tabUsers.classList.remove('hidden');
+                tabBanks.classList.add('hidden');
+                btnUsers.className = "px-4 py-2 text-sm font-bold border-b-2 border-blue-700 text-blue-700";
+                btnBanks.className = "px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800";
+            } else {
+                tabBanks.classList.remove('hidden');
+                tabUsers.classList.add('hidden');
+                btnBanks.className = "px-4 py-2 text-sm font-bold border-b-2 border-blue-700 text-blue-700";
+                btnUsers.className = "px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800";
+            }
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('users-list-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            Object.entries(appUsers).forEach(([pin, info]) => {
+                const roleBadge = info.role === 'TREASURER' 
+                    ? '<span class="bg-purple-100 text-purple-800 text-[11px] px-2 py-0.5 rounded font-bold">TREASURER</span>'
+                    : (info.role === 'STAFF' 
+                        ? '<span class="bg-blue-100 text-blue-800 text-[11px] px-2 py-0.5 rounded font-bold">STAFF</span>'
+                        : '<span class="bg-slate-200 text-slate-700 text-[11px] px-2 py-0.5 rounded font-bold">VIEWER</span>');
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-2.5 font-medium text-slate-800">${esc(info.name)}</td>
+                        <td class="p-2.5">${roleBadge}</td>
+                        <td class="p-2.5 font-mono font-bold text-slate-700">${esc(pin)}</td>
+                        <td class="p-2.5 text-center space-x-1 whitespace-nowrap">
+                            <button type="button" onclick="startEditUser('${esc(pin)}')" class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-800 px-2.5 py-1 rounded font-semibold"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
+                            <button type="button" onclick="deleteUser('${esc(pin)}')" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Clean full-document save (NO merge: true, so deleted/renamed keys are actually removed from Firestore)
+        async function saveAppConfig() {
+            await db.collection('settings').doc('app_config').set({
+                users: appUsers,
+                bankNames: bankNames,
+                openingBalances: openingBalances,
+                updatedAt: Date.now()
+            });
+            await db.collection('settings').doc('opening_balances').set(openingBalances);
+        }
+
+        function startEditUser(pin) {
+            const user = appUsers[pin];
+            if (!user) return;
+            document.getElementById('edit-old-pin').value = pin;
+            document.getElementById('user-name-input').value = user.name;
+            document.getElementById('user-role-input').value = user.role;
+            document.getElementById('user-pin-input').value = pin;
+            document.getElementById('user-form-title').innerText = `Editing User: ${user.name}`;
+            document.getElementById('btn-save-user').innerHTML = '<i class="fa-solid fa-save mr-1"></i> Update User';
+            document.getElementById('btn-cancel-user-edit').classList.remove('hidden');
+        }
+
+        function resetUserForm() {
+            document.getElementById('user-form').reset();
+            document.getElementById('edit-old-pin').value = '';
+            document.getElementById('user-form-title').innerText = 'Add New User';
+            document.getElementById('btn-save-user').innerHTML = '<i class="fa-solid fa-user-plus mr-1"></i> Add User';
+            document.getElementById('btn-cancel-user-edit').classList.add('hidden');
+        }
+
+        // Add or Update User
+        document.getElementById('user-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const oldPin = document.getElementById('edit-old-pin').value.trim();
+            const name = document.getElementById('user-name-input').value.trim();
+            const role = document.getElementById('user-role-input').value;
+            const newPin = document.getElementById('user-pin-input').value.trim();
+
+            if (!/^\d{4,6}$/.test(newPin)) {
+                showToast("PIN must be 4 to 6 digits only.", true);
+                return;
+            }
+
+            // Check duplicate PIN
+            if (newPin !== oldPin && appUsers[newPin]) {
+                showToast("This PIN is already used by " + appUsers[newPin].name, true);
+                return;
+            }
+
+            // Prevent removing the last Treasurer role when editing
+            if (oldPin && appUsers[oldPin]?.role === 'TREASURER' && role !== 'TREASURER') {
+                const treasurerCount = Object.values(appUsers).filter(u => u.role === 'TREASURER').length;
+                if (treasurerCount <= 1) {
+                    showToast("At least one Treasurer account is required!", true);
+                    return;
+                }
+            }
+
+            try {
+                if (oldPin && oldPin !== newPin) {
+                    delete appUsers[oldPin];
+                }
+                appUsers[newPin] = { name, role };
+                await saveAppConfig();
+
+                // If Treasurer edited their own account, update session
+                if (currentUser.pin === oldPin) {
+                    currentUser = { pin: newPin, name, role };
+                    sessionStorage.setItem('cshcs_user_v3', JSON.stringify(currentUser));
+                    document.getElementById('user-badge').innerText = `${currentUser.name} (${currentUser.role})`;
+                }
+
+                resetUserForm();
+                renderUsersTable();
+                showToast(oldPin ? "User updated successfully!" : `${name} added successfully!`);
+            } catch (err) {
+                showToast("Save failed: " + err.message, true);
+            }
+        });
+
+        async function deleteUser(pin) {
+            const user = appUsers[pin];
+            if (!user) return;
+            if (user.role === 'TREASURER') {
+                const treasurerCount = Object.values(appUsers).filter(u => u.role === 'TREASURER').length;
+                if (treasurerCount <= 1) {
+                    showToast("Cannot delete the only Treasurer account!", true);
+                    return;
+                }
+            }
+            if (confirm(`Remove access for ${user.name}?`)) {
+                try {
+                    delete appUsers[pin];
+                    await saveAppConfig();
+                    renderUsersTable();
+                    showToast(`${user.name} removed.`);
+                } catch (err) {
+                    showToast("Delete failed: " + err.message, true);
+                }
+            }
+        }
+
+        // Save Bank Names & Opening Balances
+        document.getElementById('bank-settings-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                bankNames.BANK1 = document.getElementById('set-bank1-name').value.trim();
+                bankNames.BANK2 = document.getElementById('set-bank2-name').value.trim();
+                openingBalances = {
+                    cash: parseFloat(document.getElementById('set-op-cash').value) || 0,
+                    bank1: parseFloat(document.getElementById('set-op-bank1').value) || 0,
+                    bank2: parseFloat(document.getElementById('set-op-bank2').value) || 0
+                };
+                await saveAppConfig();
+                applyBankLabels();
+                calculateAndRender();
+                closeSettingsModal();
+                showToast("Bank names & opening balances saved!");
+            } catch (err) {
+                showToast("Save failed: " + err.message, true);
+            }
+        });
+
+        // 9. FILTERS & EXCEL (CSV) EXPORT
+        function clearFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-date').value = '';
+            document.getElementById('filter-account').value = 'ALL';
+            document.getElementById('filter-status').value = 'ALL';
+            renderTransactions();
+        }
+
+        function exportCSV() {
+            let csv = "Date,Voucher No,Type,Account,Particulars,Amount,Entered By,Status\n";
+            allTransactions.forEach(tx => {
+                const acc = bankNames[tx.account] || tx.account;
+                const desc = `"${(tx.desc || '').replace(/"/g, '""')}"`;
+                csv += `${tx.date},${tx.voucher || ''},${tx.type},${acc},${desc},${tx.amount},${tx.enteredBy},${tx.status}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `CSHCS_Accounts_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
