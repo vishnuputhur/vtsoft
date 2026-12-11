@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>CSHCS - Daily Accounts & Cash Book</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -10,6 +10,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; }
+        header { padding-top: max(24px, env(safe-area-inset-top)); }
         .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04); }
         @media print {
             .no-print { display: none !important; }
@@ -54,21 +55,24 @@
         
         <!-- Top Navbar -->
         <header class="bg-blue-950 text-white sticky top-0 z-30 shadow-md no-print">
-            <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 bg-blue-800 rounded-lg flex items-center justify-center text-amber-400">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 bg-blue-800 rounded-lg flex items-center justify-center text-amber-400 shrink-0">
                         <i class="fa-solid fa-building-columns"></i>
                     </div>
-                    <div>
-                        <h1 class="font-bold text-sm md:text-lg leading-tight">CSHCS Accounts Portal</h1>
-                        <p class="text-xs text-blue-300" id="user-badge">User</p>
+                    <div class="truncate">
+                        <h1 class="font-bold text-sm md:text-lg leading-tight truncate">CSHCS Accounts</h1>
+                        <p class="text-xs text-blue-300 truncate" id="user-badge">User</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button id="btn-settings" onclick="openSettingsModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-2 rounded-lg transition shadow">
-                        <i class="fa-solid fa-gear mr-1"></i> Settings
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="btn-planner" onclick="openPlannerModal()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs px-2.5 sm:px-3 py-2 rounded-lg transition shadow">
+                        <i class="fa-solid fa-piggy-bank mr-1"></i> Fund Plan
                     </button>
-                    <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-xs px-3 py-2 rounded-lg font-medium transition">
+                    <button id="btn-settings" onclick="openSettingsModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-2.5 sm:px-3 py-2 rounded-lg transition shadow">
+                        <i class="fa-solid fa-gear mr-1"></i> <span class="hidden sm:inline">Settings</span>
+                    </button>
+                    <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-xs px-2.5 sm:px-3 py-2 rounded-lg font-medium transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden sm:inline">Logout</span>
                     </button>
                 </div>
@@ -77,7 +81,7 @@
 
         <main class="flex-grow max-w-7xl w-full mx-auto p-4 space-y-6">
 
-            <!-- LIVE BALANCES DASHBOARD (Visible to All) -->
+            <!-- LIVE BALANCES DASHBOARD (Visible to All; Reserved/Free strip visible to Treasurer Only) -->
             <section id="balance-section" class="hidden">
                 <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
                     <div class="flex items-center gap-2">
@@ -92,6 +96,7 @@
                 </div>
                 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Cash in Hand -->
                     <div class="bg-white p-4 rounded-xl border-l-4 border-emerald-500 card-shadow">
                         <div class="flex justify-between items-start">
                             <div>
@@ -100,8 +105,13 @@
                             </div>
                             <span class="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg"><i class="fa-solid fa-wallet text-lg"></i></span>
                         </div>
+                        <div class="treasurer-plan-info hidden mt-2.5 pt-2 border-t border-slate-100 text-[11px] flex justify-between items-center no-print">
+                            <span class="text-amber-700 font-semibold">Planned: <b id="res-cash">₹0.00</b></span>
+                            <span class="text-emerald-700 font-bold">Free: <b id="free-cash">₹0.00</b></span>
+                        </div>
                     </div>
 
+                    <!-- Bank Account 1 -->
                     <div class="bg-white p-4 rounded-xl border-l-4 border-blue-600 card-shadow">
                         <div class="flex justify-between items-start">
                             <div>
@@ -110,8 +120,13 @@
                             </div>
                             <span class="p-2.5 bg-blue-50 text-blue-600 rounded-lg"><i class="fa-solid fa-landmark text-lg"></i></span>
                         </div>
+                        <div class="treasurer-plan-info hidden mt-2.5 pt-2 border-t border-slate-100 text-[11px] flex justify-between items-center no-print">
+                            <span class="text-amber-700 font-semibold">Planned: <b id="res-bank1">₹0.00</b></span>
+                            <span class="text-emerald-700 font-bold">Free: <b id="free-bank1">₹0.00</b></span>
+                        </div>
                     </div>
 
+                    <!-- Bank Account 2 -->
                     <div class="bg-white p-4 rounded-xl border-l-4 border-indigo-600 card-shadow">
                         <div class="flex justify-between items-start">
                             <div>
@@ -120,8 +135,13 @@
                             </div>
                             <span class="p-2.5 bg-indigo-50 text-indigo-600 rounded-lg"><i class="fa-solid fa-building-columns text-lg"></i></span>
                         </div>
+                        <div class="treasurer-plan-info hidden mt-2.5 pt-2 border-t border-slate-100 text-[11px] flex justify-between items-center no-print">
+                            <span class="text-amber-700 font-semibold">Planned: <b id="res-bank2">₹0.00</b></span>
+                            <span class="text-emerald-700 font-bold">Free: <b id="free-bank2">₹0.00</b></span>
+                        </div>
                     </div>
 
+                    <!-- Total Funds -->
                     <div class="bg-slate-800 text-white p-4 rounded-xl card-shadow">
                         <div class="flex justify-between items-start">
                             <div>
@@ -129,6 +149,10 @@
                                 <h3 class="text-2xl font-bold text-amber-400 mt-1" id="bal-total">₹0.00</h3>
                             </div>
                             <span class="p-2.5 bg-slate-700 text-amber-400 rounded-lg"><i class="fa-solid fa-sack-dollar text-lg"></i></span>
+                        </div>
+                        <div class="treasurer-plan-info hidden mt-2.5 pt-2 border-t border-slate-700 text-[11px] flex justify-between items-center no-print">
+                            <span class="text-amber-300 font-semibold">Planned: <b id="res-total">₹0.00</b></span>
+                            <span class="text-emerald-300 font-bold">Net Free: <b id="free-total">₹0.00</b></span>
                         </div>
                     </div>
                 </div>
@@ -261,7 +285,108 @@
         </main>
     </div>
 
-    <!-- ==================== 3. SETTINGS MODAL (TREASURER ONLY) ==================== -->
+    <!-- ==================== 3. FUND PLANNER MODAL (TREASURER PRIVATE ONLY) ==================== -->
+    <div id="planner-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-piggy-bank text-emerald-600"></i> Treasurer Fund Planner
+                        <span class="text-[10px] bg-slate-800 text-amber-400 px-2 py-0.5 rounded-full uppercase">Private</span>
+                    </h3>
+                    <p class="text-xs text-slate-500">Earmark funds for upcoming payments & budgets (Hidden from Staff & Viewers)</p>
+                </div>
+                <button onclick="closePlannerModal()" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Quick Account-Wise Free Balance Summary -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                    <p class="text-[11px] font-bold text-emerald-800 uppercase">Cash in Hand</p>
+                    <div class="text-xs text-slate-600 mt-1 flex justify-between"><span>Actual:</span> <b id="pm-act-cash">₹0.00</b></div>
+                    <div class="text-xs text-amber-700 flex justify-between"><span>Planned:</span> <b id="pm-res-cash">₹0.00</b></div>
+                    <div class="text-sm text-emerald-800 font-bold border-t border-emerald-200 mt-1 pt-1 flex justify-between"><span>Free:</span> <span id="pm-free-cash">₹0.00</span></div>
+                </div>
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                    <p class="text-[11px] font-bold text-blue-800 uppercase" id="pm-lbl-bank1">Bank 1</p>
+                    <div class="text-xs text-slate-600 mt-1 flex justify-between"><span>Actual:</span> <b id="pm-act-bank1">₹0.00</b></div>
+                    <div class="text-xs text-amber-700 flex justify-between"><span>Planned:</span> <b id="pm-res-bank1">₹0.00</b></div>
+                    <div class="text-sm text-blue-900 font-bold border-t border-blue-200 mt-1 pt-1 flex justify-between"><span>Free:</span> <span id="pm-free-bank1">₹0.00</span></div>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                    <p class="text-[11px] font-bold text-indigo-800 uppercase" id="pm-lbl-bank2">Bank 2</p>
+                    <div class="text-xs text-slate-600 mt-1 flex justify-between"><span>Actual:</span> <b id="pm-act-bank2">₹0.00</b></div>
+                    <div class="text-xs text-amber-700 flex justify-between"><span>Planned:</span> <b id="pm-res-bank2">₹0.00</b></div>
+                    <div class="text-sm text-indigo-900 font-bold border-t border-indigo-200 mt-1 pt-1 flex justify-between"><span>Free:</span> <span id="pm-free-bank2">₹0.00</span></div>
+                </div>
+            </div>
+
+            <!-- Add / Edit Fund Plan Form -->
+            <form id="plan-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 mb-5">
+                <input type="hidden" id="edit-plan-id">
+                <div class="flex justify-between items-center">
+                    <h4 id="plan-form-title" class="text-xs font-bold uppercase text-emerald-800">Allocate / Reserve New Fund</h4>
+                    <button type="button" id="btn-cancel-plan-edit" onclick="resetPlanForm()" class="hidden text-xs text-red-600 font-semibold hover:underline">Cancel Edit</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Purpose / Budget Head *</label>
+                        <input type="text" id="plan-title" placeholder="e.g. Next Month Audit / Project Payment" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Reserve From *</label>
+                        <select id="plan-account" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+                            <option value="CASH">Cash in Hand</option>
+                            <option value="BANK1">Bank Account 1</option>
+                            <option value="BANK2">Bank Account 2</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Amount (₹) *</label>
+                        <input type="number" step="0.01" min="0.01" id="plan-amount" placeholder="0.00" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Target Month / Date</label>
+                        <input type="text" id="plan-target" placeholder="e.g. Jan 2027" class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Notes (Optional)</label>
+                        <input type="text" id="plan-notes" placeholder="Any remarks or breakdown..." class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" id="btn-save-plan" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-lg text-sm shadow">
+                            <i class="fa-solid fa-plus mr-1"></i> Reserve Fund
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Active Planned Allocations Table -->
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <h4 class="text-xs font-bold uppercase text-slate-500">Reserved / Planned Allocations</h4>
+                    <span class="text-xs font-bold text-amber-700">Total Planned: <span id="pm-total-reserved">₹0.00</span></span>
+                </div>
+                <div class="border rounded-xl overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-100 text-xs text-slate-600 uppercase">
+                            <tr>
+                                <th class="p-2.5">Purpose & Notes</th>
+                                <th class="p-2.5">Account</th>
+                                <th class="p-2.5">Target</th>
+                                <th class="p-2.5 text-right">Amount</th>
+                                <th class="p-2.5 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="plans-list-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. SETTINGS MODAL (TREASURER ONLY) ==================== -->
     <div id="settings-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3 mb-4">
@@ -406,6 +531,8 @@
             BANK2: "Bank Account 2"
         };
         let openingBalances = { cash: 0, bank1: 0, bank2: 0 };
+        let liveBalances = { cash: 0, bank1: 0, bank2: 0, total: 0 };
+        let fundPlans = []; // Treasurer-only planned/reserved funds
         let currentUser = null;
         let allTransactions = [];
 
@@ -415,6 +542,11 @@
         function esc(str) {
             return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
         }
+
+        const formatINR = (num) => {
+            const sign = num < 0 ? "-" : "";
+            return sign + "₹" + Math.abs(num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
 
         function showToast(msg, isError = false) {
             const t = document.getElementById('toast');
@@ -454,18 +586,18 @@
         function applyBankLabels() {
             document.getElementById('label-bank1').innerText = bankNames.BANK1.toUpperCase();
             document.getElementById('label-bank2').innerText = bankNames.BANK2.toUpperCase();
+            document.getElementById('pm-lbl-bank1').innerText = bankNames.BANK1;
+            document.getElementById('pm-lbl-bank2').innerText = bankNames.BANK2;
             document.getElementById('opt-filter-bank1').innerText = bankNames.BANK1;
             document.getElementById('opt-filter-bank2').innerText = bankNames.BANK2;
 
-            const txAcc = document.getElementById('tx-account');
-            txAcc.options[0].text = bankNames.CASH;
-            txAcc.options[1].text = bankNames.BANK1;
-            txAcc.options[2].text = bankNames.BANK2;
-
-            const txToAcc = document.getElementById('tx-to-account');
-            txToAcc.options[0].text = bankNames.CASH;
-            txToAcc.options[1].text = bankNames.BANK1;
-            txToAcc.options[2].text = bankNames.BANK2;
+            ['tx-account', 'tx-to-account', 'plan-account'].forEach(selId => {
+                const sel = document.getElementById(selId);
+                if (!sel) return;
+                sel.options[0].text = bankNames.CASH;
+                sel.options[1].text = bankNames.BANK1;
+                sel.options[2].text = bankNames.BANK2;
+            });
         }
 
         // 3. LOGIN HANDLER
@@ -512,25 +644,30 @@
             document.getElementById('app-screen').classList.remove('hidden');
             document.getElementById('user-badge').innerText = `${currentUser.name} (${currentUser.role})`;
 
+            // Hide Treasurer-only elements by default
+            document.getElementById('btn-planner').classList.add('hidden');
+            document.getElementById('btn-settings').classList.add('hidden');
+            document.querySelectorAll('.treasurer-plan-info').forEach(el => el.classList.add('hidden'));
+
             if (currentUser.role === 'STAFF') {
                 document.getElementById('balance-section').classList.remove('hidden');
                 document.getElementById('entry-section').classList.remove('hidden');
                 document.getElementById('th-actions').classList.add('hidden');
-                document.getElementById('btn-settings').classList.add('hidden');
                 document.getElementById('entry-role-note').innerText = "Entries stay Red until Treasurer approves";
             } 
             else if (currentUser.role === 'TREASURER') {
                 document.getElementById('balance-section').classList.remove('hidden');
                 document.getElementById('entry-section').classList.remove('hidden');
+                document.getElementById('btn-planner').classList.remove('hidden');
                 document.getElementById('btn-settings').classList.remove('hidden');
                 document.getElementById('th-actions').classList.remove('hidden');
                 document.getElementById('entry-role-note').innerText = "Auto-approved (Green) as Treasurer";
+                document.querySelectorAll('.treasurer-plan-info').forEach(el => el.classList.remove('hidden'));
             } 
             else if (currentUser.role === 'VIEWER') {
                 document.getElementById('balance-section').classList.remove('hidden');
                 document.getElementById('entry-section').classList.add('hidden');
                 document.getElementById('th-actions').classList.add('hidden');
-                document.getElementById('btn-settings').classList.add('hidden');
             }
 
             listenToDatabase();
@@ -553,6 +690,18 @@
                     calculateAndRender();
                 }
             });
+
+            // Listen to Treasurer Fund Plans (Only loads/displays for Treasurer)
+            if (currentUser.role === 'TREASURER') {
+                db.collection('settings').doc('fund_plans').onSnapshot((doc) => {
+                    if (doc.exists && Array.isArray(doc.data().items)) {
+                        fundPlans = doc.data().items;
+                    } else {
+                        fundPlans = [];
+                    }
+                    updatePlannerDisplays();
+                });
+            }
 
             db.collection('transactions').onSnapshot((snapshot) => {
                 allTransactions = [];
@@ -590,23 +739,21 @@
                     if (tx.account === 'BANK1') bank1 -= amt;
                     if (tx.account === 'BANK2') bank2 -= amt;
                 } else if (tx.type === 'CONTRA') {
-                    // Deduct from source account
                     if (tx.account === 'CASH') cash -= amt;
                     if (tx.account === 'BANK1') bank1 -= amt;
                     if (tx.account === 'BANK2') bank2 -= amt;
-                    // Add to destination account
                     if (tx.toAccount === 'CASH') cash += amt;
                     if (tx.toAccount === 'BANK1') bank1 += amt;
                     if (tx.toAccount === 'BANK2') bank2 += amt;
                 }
             });
 
-            const formatINR = (num) => "₹" + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            liveBalances = { cash, bank1, bank2, total: cash + bank1 + bank2 };
 
             document.getElementById('bal-cash').innerText = formatINR(cash);
             document.getElementById('bal-bank1').innerText = formatINR(bank1);
             document.getElementById('bal-bank2').innerText = formatINR(bank2);
-            document.getElementById('bal-total').innerText = formatINR(cash + bank1 + bank2);
+            document.getElementById('bal-total').innerText = formatINR(liveBalances.total);
 
             const pendingBadge = document.getElementById('pending-alert-badge');
             if (pendingCount > 0) {
@@ -616,7 +763,178 @@
                 pendingBadge.classList.add('hidden');
             }
 
+            if (currentUser && currentUser.role === 'TREASURER') {
+                updatePlannerDisplays();
+            }
+
             renderTransactions();
+        }
+
+        // Update Reserved & Free Balance displays (Treasurer Only)
+        function updatePlannerDisplays() {
+            let resCash = 0, resBank1 = 0, resBank2 = 0;
+            fundPlans.forEach(p => {
+                const amt = parseFloat(p.amount || 0);
+                if (p.account === 'CASH') resCash += amt;
+                if (p.account === 'BANK1') resBank1 += amt;
+                if (p.account === 'BANK2') resBank2 += amt;
+            });
+            const resTotal = resCash + resBank1 + resBank2;
+
+            const freeCash = liveBalances.cash - resCash;
+            const freeBank1 = liveBalances.bank1 - resBank1;
+            const freeBank2 = liveBalances.bank2 - resBank2;
+            const freeTotal = liveBalances.total - resTotal;
+
+            // Update Dashboard Cards Sub-strip
+            document.getElementById('res-cash').innerText = formatINR(resCash);
+            document.getElementById('free-cash').innerText = formatINR(freeCash);
+            document.getElementById('free-cash').className = freeCash < 0 ? 'text-red-600' : '';
+
+            document.getElementById('res-bank1').innerText = formatINR(resBank1);
+            document.getElementById('free-bank1').innerText = formatINR(freeBank1);
+            document.getElementById('free-bank1').className = freeBank1 < 0 ? 'text-red-600' : '';
+
+            document.getElementById('res-bank2').innerText = formatINR(resBank2);
+            document.getElementById('free-bank2').innerText = formatINR(freeBank2);
+            document.getElementById('free-bank2').className = freeBank2 < 0 ? 'text-red-600' : '';
+
+            document.getElementById('res-total').innerText = formatINR(resTotal);
+            document.getElementById('free-total').innerText = formatINR(freeTotal);
+            document.getElementById('free-total').className = freeTotal < 0 ? 'text-red-400' : '';
+
+            // Update Planner Modal Summary Cards
+            document.getElementById('pm-act-cash').innerText = formatINR(liveBalances.cash);
+            document.getElementById('pm-res-cash').innerText = formatINR(resCash);
+            document.getElementById('pm-free-cash').innerText = formatINR(freeCash);
+
+            document.getElementById('pm-act-bank1').innerText = formatINR(liveBalances.bank1);
+            document.getElementById('pm-res-bank1').innerText = formatINR(resBank1);
+            document.getElementById('pm-free-bank1').innerText = formatINR(freeBank1);
+
+            document.getElementById('pm-act-bank2').innerText = formatINR(liveBalances.bank2);
+            document.getElementById('pm-res-bank2').innerText = formatINR(resBank2);
+            document.getElementById('pm-free-bank2').innerText = formatINR(freeBank2);
+
+            document.getElementById('pm-total-reserved').innerText = formatINR(resTotal);
+
+            renderPlansTable();
+        }
+
+        function renderPlansTable() {
+            const tbody = document.getElementById('plans-list-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (fundPlans.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400 text-xs">No planned allocations yet. Use the form above to reserve funds.</td></tr>`;
+                return;
+            }
+
+            fundPlans.forEach(p => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5">
+                            <div class="font-bold text-slate-800">${esc(p.title)}</div>
+                            ${p.notes ? `<div class="text-xs text-slate-500">${esc(p.notes)}</div>` : ''}
+                        </td>
+                        <td class="p-2.5 text-xs font-semibold text-blue-800 whitespace-nowrap">${esc(bankNames[p.account] || p.account)}</td>
+                        <td class="p-2.5 text-xs text-slate-600 whitespace-nowrap">${esc(p.target || '-')}</td>
+                        <td class="p-2.5 text-right font-bold text-amber-700 whitespace-nowrap">${formatINR(parseFloat(p.amount || 0))}</td>
+                        <td class="p-2.5 text-center space-x-1 whitespace-nowrap">
+                            <button type="button" onclick="startEditPlan('${esc(p.id)}')" class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-800 px-2 py-1 rounded font-semibold"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="deletePlan('${esc(p.id)}')" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Planner Modal Actions
+        function openPlannerModal() {
+            resetPlanForm();
+            updatePlannerDisplays();
+            document.getElementById('planner-modal').classList.remove('hidden');
+            document.getElementById('planner-modal').classList.add('flex');
+        }
+
+        function closePlannerModal() {
+            document.getElementById('planner-modal').classList.add('hidden');
+            document.getElementById('planner-modal').classList.remove('flex');
+        }
+
+        function resetPlanForm() {
+            document.getElementById('plan-form').reset();
+            document.getElementById('edit-plan-id').value = '';
+            document.getElementById('plan-form-title').innerText = 'Allocate / Reserve New Fund';
+            document.getElementById('btn-save-plan').innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Reserve Fund';
+            document.getElementById('btn-cancel-plan-edit').classList.add('hidden');
+        }
+
+        function startEditPlan(id) {
+            const p = fundPlans.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('edit-plan-id').value = p.id;
+            document.getElementById('plan-title').value = p.title;
+            document.getElementById('plan-account').value = p.account;
+            document.getElementById('plan-amount').value = p.amount;
+            document.getElementById('plan-target').value = p.target || '';
+            document.getElementById('plan-notes').value = p.notes || '';
+
+            document.getElementById('plan-form-title').innerText = 'Editing Reserved Fund';
+            document.getElementById('btn-save-plan').innerHTML = '<i class="fa-solid fa-save mr-1"></i> Update Plan';
+            document.getElementById('btn-cancel-plan-edit').classList.remove('hidden');
+        }
+
+        async function saveFundPlans() {
+            await db.collection('settings').doc('fund_plans').set({
+                items: fundPlans,
+                updatedAt: Date.now()
+            });
+        }
+
+        document.getElementById('plan-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('edit-plan-id').value.trim();
+            const item = {
+                id: editId || ('plan_' + Date.now()),
+                title: document.getElementById('plan-title').value.trim(),
+                account: document.getElementById('plan-account').value,
+                amount: parseFloat(document.getElementById('plan-amount').value),
+                target: document.getElementById('plan-target').value.trim(),
+                notes: document.getElementById('plan-notes').value.trim(),
+                updatedAt: Date.now()
+            };
+
+            try {
+                if (editId) {
+                    const idx = fundPlans.findIndex(x => x.id === editId);
+                    if (idx !== -1) fundPlans[idx] = item;
+                } else {
+                    fundPlans.unshift(item);
+                }
+                await saveFundPlans();
+                resetPlanForm();
+                updatePlannerDisplays();
+                showToast(editId ? "Fund plan updated!" : "Fund reserved in planner!");
+            } catch (err) {
+                showToast("Failed to save plan: " + err.message, true);
+            }
+        });
+
+        async function deletePlan(id) {
+            const p = fundPlans.find(x => x.id === id);
+            if (!p) return;
+            if (confirm(`Remove planned reserve "${p.title}" (${formatINR(p.amount)})?`)) {
+                try {
+                    fundPlans = fundPlans.filter(x => x.id !== id);
+                    await saveFundPlans();
+                    updatePlannerDisplays();
+                    showToast("Plan removed.");
+                } catch (err) {
+                    showToast("Delete failed: " + err.message, true);
+                }
+            }
         }
 
         function renderTransactions() {
@@ -654,7 +972,6 @@
                 const isTransfer = tx.type === 'CONTRA';
                 const isApproved = tx.status === 'APPROVED';
 
-                // RED for Unapproved (Pending), GREEN for Approved
                 const rowColorClass = isApproved
                     ? 'bg-emerald-50/70 hover:bg-emerald-100/70 border-l-4 border-l-emerald-600'
                     : 'bg-red-50 hover:bg-red-100/80 border-l-4 border-l-red-600';
@@ -728,7 +1045,6 @@
                 toDiv.classList.remove('hidden');
                 amtDiv.classList.remove('lg:col-span-2');
                 accLabel.innerText = "From Account *";
-                // Auto-pick a different To Account if both match
                 const fromVal = document.getElementById('tx-account').value;
                 const toSel = document.getElementById('tx-to-account');
                 if (toSel.value === fromVal) {
@@ -861,7 +1177,7 @@
             }
         }
 
-        // 8. SETTINGS MODAL (CLEAN OVERWRITE - NO MERGE BUG)
+        // 8. SETTINGS MODAL
         function openSettingsModal() {
             resetUserForm();
             document.getElementById('set-bank1-name').value = bankNames.BANK1;
