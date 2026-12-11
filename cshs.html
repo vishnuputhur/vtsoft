@@ -77,7 +77,7 @@
 
         <main class="flex-grow max-w-7xl w-full mx-auto p-4 space-y-6">
 
-            <!-- LIVE BALANCES DASHBOARD (Visible to All: Treasurer, Staff, President, Secretary) -->
+            <!-- LIVE BALANCES DASHBOARD (Visible to All) -->
             <section id="balance-section" class="hidden">
                 <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
                     <div class="flex items-center gap-2">
@@ -139,7 +139,7 @@
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
                         <i class="fa-solid fa-pen-to-square text-blue-600"></i> 
-                        <span id="form-title">New Daily Entry (Receipt / Payment)</span>
+                        <span id="form-title">New Daily Entry</span>
                     </h2>
                     <span class="text-xs font-medium text-slate-500" id="entry-role-note">Pending Treasurer Approval</span>
                 </div>
@@ -159,14 +159,15 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Type *</label>
-                        <select id="tx-type" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-blue-500">
-                            <option value="RECEIPT" class="text-emerald-700">Receipt (വരവ് +)</option>
-                            <option value="PAYMENT" class="text-red-700">Payment (ചെലവ് -)</option>
+                        <select id="tx-type" onchange="toggleTransferFields()" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-blue-500">
+                            <option value="RECEIPT" class="text-emerald-700">Receipt (+)</option>
+                            <option value="PAYMENT" class="text-red-700">Payment (-)</option>
+                            <option value="CONTRA" class="text-blue-700">Transfer (Bank / Cash)</option>
                         </select>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Account *</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" id="acc-label">Account *</label>
                         <select id="tx-account" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                             <option value="CASH">Cash in Hand</option>
                             <option value="BANK1">Bank Account 1</option>
@@ -174,14 +175,23 @@
                         </select>
                     </div>
 
-                    <div class="lg:col-span-2">
+                    <div id="to-account-div" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">To Account *</label>
+                        <select id="tx-to-account" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="CASH">Cash in Hand</option>
+                            <option value="BANK1">Bank Account 1</option>
+                            <option value="BANK2">Bank Account 2</option>
+                        </select>
+                    </div>
+
+                    <div id="amount-div" class="lg:col-span-2">
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (₹) *</label>
                         <input type="number" step="0.01" min="0.01" id="tx-amount" placeholder="0.00" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-500">
                     </div>
 
                     <div class="sm:col-span-2 lg:col-span-4">
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Particulars / Description *</label>
-                        <input type="text" id="tx-desc" placeholder="Member name, cheque no, expense purpose..." required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="tx-desc" placeholder="Member name, cheque no, withdrawal/transfer note, expense purpose..." required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                     </div>
 
                     <div class="sm:col-span-2 lg:col-span-2 flex items-end gap-2">
@@ -274,7 +284,6 @@
 
             <!-- TAB 1: USERS & PIN MANAGEMENT -->
             <div id="settings-tab-users" class="space-y-5">
-                <!-- Add / Edit User Form -->
                 <form id="user-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                     <input type="hidden" id="edit-old-pin">
                     <div class="flex justify-between items-center">
@@ -306,7 +315,6 @@
                     </div>
                 </form>
 
-                <!-- Existing Users List -->
                 <div>
                     <h4 class="text-xs font-bold uppercase text-slate-500 mb-2">Active Portal Users</h4>
                     <div class="border rounded-xl overflow-hidden">
@@ -331,11 +339,11 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Bank Account 1 Name *</label>
-                            <input type="text" id="set-bank1-name" placeholder="e.g. SBI Main Account" required class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <input type="text" id="set-bank1-name" placeholder="e.g. Union Bank" required class="w-full px-3 py-2 border rounded-lg text-sm">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Bank Account 2 Name *</label>
-                            <input type="text" id="set-bank2-name" placeholder="e.g. Dist. Co-op Bank" required class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <input type="text" id="set-bank2-name" placeholder="e.g. Federal Bank" required class="w-full px-3 py-2 border rounded-lg text-sm">
                         </div>
                     </div>
 
@@ -386,7 +394,7 @@
         }
         const db = firebase.firestore();
 
-        // 2. ONLY TREASURER AS DEFAULT (No dummy staff/viewers)
+        // 2. ONLY TREASURER AS DEFAULT
         const DEFAULT_USERS = {
             "9999": { name: "Vishnu T (Treasurer)", role: "TREASURER" }
         };
@@ -453,6 +461,11 @@
             txAcc.options[0].text = bankNames.CASH;
             txAcc.options[1].text = bankNames.BANK1;
             txAcc.options[2].text = bankNames.BANK2;
+
+            const txToAcc = document.getElementById('tx-to-account');
+            txToAcc.options[0].text = bankNames.CASH;
+            txToAcc.options[1].text = bankNames.BANK1;
+            txToAcc.options[2].text = bankNames.BANK2;
         }
 
         // 3. LOGIN HANDLER
@@ -577,10 +590,11 @@
                     if (tx.account === 'BANK1') bank1 -= amt;
                     if (tx.account === 'BANK2') bank2 -= amt;
                 } else if (tx.type === 'CONTRA') {
-                    // Backward compatibility if any old contra entry exists
+                    // Deduct from source account
                     if (tx.account === 'CASH') cash -= amt;
                     if (tx.account === 'BANK1') bank1 -= amt;
                     if (tx.account === 'BANK2') bank2 -= amt;
+                    // Add to destination account
                     if (tx.toAccount === 'CASH') cash += amt;
                     if (tx.toAccount === 'BANK1') bank1 += amt;
                     if (tx.toAccount === 'BANK2') bank2 += amt;
@@ -617,7 +631,7 @@
             const filtered = allTransactions.filter(tx => {
                 if (filterDate && tx.date !== filterDate) return false;
                 if (filterStatus !== 'ALL' && tx.status !== filterStatus) return false;
-                if (filterAccount !== 'ALL' && tx.account !== filterAccount) return false;
+                if (filterAccount !== 'ALL' && tx.account !== filterAccount && tx.toAccount !== filterAccount) return false;
                 if (search) {
                     const matchDesc = (tx.desc || '').toLowerCase().includes(search);
                     const matchVoucher = (tx.voucher || '').toLowerCase().includes(search);
@@ -637,6 +651,7 @@
             filtered.forEach(tx => {
                 const isReceipt = tx.type === 'RECEIPT';
                 const isPayment = tx.type === 'PAYMENT';
+                const isTransfer = tx.type === 'CONTRA';
                 const isApproved = tx.status === 'APPROVED';
 
                 // RED for Unapproved (Pending), GREEN for Approved
@@ -662,7 +677,22 @@
                     `;
                 }
 
-                const accDisplay = esc(bankNames[tx.account] || tx.account);
+                let accDisplay = esc(bankNames[tx.account] || tx.account);
+                if (isTransfer) {
+                    accDisplay = `<span class="text-blue-700 font-bold">${esc(bankNames[tx.account] || tx.account)} <i class="fa-solid fa-arrow-right mx-1 text-[10px]"></i> ${esc(bankNames[tx.toAccount] || tx.toAccount)}</span>`;
+                }
+
+                const amountCols = isTransfer
+                    ? `<td colspan="2" class="p-3 text-center font-bold text-blue-700 whitespace-nowrap">
+                           ₹${parseFloat(tx.amount).toLocaleString('en-IN', {minimumFractionDigits:2})}
+                           <span class="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded ml-1 uppercase">Transfer</span>
+                       </td>`
+                    : `<td class="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">
+                           ${isReceipt ? '₹' + parseFloat(tx.amount).toLocaleString('en-IN', {minimumFractionDigits:2}) : '-'}
+                       </td>
+                       <td class="p-3 text-right font-bold text-red-700 whitespace-nowrap">
+                           ${isPayment ? '₹' + parseFloat(tx.amount).toLocaleString('en-IN', {minimumFractionDigits:2}) : '-'}
+                       </td>`;
 
                 const row = `
                     <tr class="transition ${rowColorClass}">
@@ -674,12 +704,7 @@
                             <div class="font-semibold text-slate-900">${esc(tx.desc)}</div>
                         </td>
                         <td class="p-3 text-xs font-bold text-slate-700 whitespace-nowrap">${accDisplay}</td>
-                        <td class="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">
-                            ${isReceipt ? '₹' + parseFloat(tx.amount).toLocaleString('en-IN', {minimumFractionDigits:2}) : '-'}
-                        </td>
-                        <td class="p-3 text-right font-bold text-red-700 whitespace-nowrap">
-                            ${isPayment ? '₹' + parseFloat(tx.amount).toLocaleString('en-IN', {minimumFractionDigits:2}) : '-'}
-                        </td>
+                        ${amountCols}
                         <td class="p-3 text-center text-xs">
                             <div class="font-semibold text-slate-800">${esc(tx.enteredBy)}</div>
                             ${tx.editedBy ? `<div class="text-[10px] text-blue-700 font-medium">Edited: ${esc(tx.editedBy)}</div>` : ''}
@@ -693,17 +718,51 @@
         }
 
         // 6. TRANSACTION FORM SUBMISSION (ADD & EDIT)
+        function toggleTransferFields() {
+            const type = document.getElementById('tx-type').value;
+            const toDiv = document.getElementById('to-account-div');
+            const amtDiv = document.getElementById('amount-div');
+            const accLabel = document.getElementById('acc-label');
+
+            if (type === 'CONTRA') {
+                toDiv.classList.remove('hidden');
+                amtDiv.classList.remove('lg:col-span-2');
+                accLabel.innerText = "From Account *";
+                // Auto-pick a different To Account if both match
+                const fromVal = document.getElementById('tx-account').value;
+                const toSel = document.getElementById('tx-to-account');
+                if (toSel.value === fromVal) {
+                    toSel.value = (fromVal === 'CASH') ? 'BANK1' : 'CASH';
+                }
+            } else {
+                toDiv.classList.add('hidden');
+                amtDiv.classList.add('lg:col-span-2');
+                accLabel.innerText = "Account *";
+            }
+        }
+
         document.getElementById('transaction-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('btn-submit-tx');
             btn.disabled = true;
 
             const editId = document.getElementById('edit-doc-id').value.trim();
+            const type = document.getElementById('tx-type').value;
+            const account = document.getElementById('tx-account').value;
+            const toAccount = document.getElementById('tx-to-account').value;
+
+            if (type === 'CONTRA' && account === toAccount) {
+                showToast("From Account and To Account cannot be the same!", true);
+                btn.disabled = false;
+                return;
+            }
+
             const payload = {
                 date: document.getElementById('tx-date').value,
                 voucher: document.getElementById('tx-voucher').value.trim(),
-                type: document.getElementById('tx-type').value,
-                account: document.getElementById('tx-account').value,
+                type: type,
+                account: account,
+                toAccount: type === 'CONTRA' ? toAccount : null,
                 amount: parseFloat(document.getElementById('tx-amount').value),
                 desc: document.getElementById('tx-desc').value.trim(),
             };
@@ -737,10 +796,11 @@
             document.getElementById('transaction-form').reset();
             document.getElementById('edit-doc-id').value = '';
             document.getElementById('tx-date').valueAsDate = new Date();
-            document.getElementById('form-title').innerText = "New Daily Entry (Receipt / Payment)";
+            document.getElementById('form-title').innerText = "New Daily Entry";
             document.getElementById('btn-submit-tx').innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Save Entry';
             document.getElementById('btn-cancel-edit').classList.add('hidden');
             document.getElementById('entry-section').classList.remove('ring-2', 'ring-blue-500');
+            toggleTransferFields();
         }
 
         // 7. TREASURER ACTIONS (APPROVE, UNAPPROVE, EDIT, DELETE)
@@ -774,8 +834,12 @@
             document.getElementById('edit-doc-id').value = tx.id;
             document.getElementById('tx-date').value = tx.date;
             document.getElementById('tx-voucher').value = tx.voucher || '';
-            document.getElementById('tx-type').value = (tx.type === 'PAYMENT') ? 'PAYMENT' : 'RECEIPT';
+            document.getElementById('tx-type').value = tx.type || 'RECEIPT';
+            toggleTransferFields();
             document.getElementById('tx-account').value = tx.account || 'CASH';
+            if (tx.type === 'CONTRA' && tx.toAccount) {
+                document.getElementById('tx-to-account').value = tx.toAccount;
+            }
             document.getElementById('tx-amount').value = tx.amount;
             document.getElementById('tx-desc').value = tx.desc || '';
 
@@ -863,7 +927,6 @@
             });
         }
 
-        // Clean full-document save (NO merge: true, so deleted/renamed keys are actually removed from Firestore)
         async function saveAppConfig() {
             await db.collection('settings').doc('app_config').set({
                 users: appUsers,
@@ -894,7 +957,6 @@
             document.getElementById('btn-cancel-user-edit').classList.add('hidden');
         }
 
-        // Add or Update User
         document.getElementById('user-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const oldPin = document.getElementById('edit-old-pin').value.trim();
@@ -907,13 +969,11 @@
                 return;
             }
 
-            // Check duplicate PIN
             if (newPin !== oldPin && appUsers[newPin]) {
                 showToast("This PIN is already used by " + appUsers[newPin].name, true);
                 return;
             }
 
-            // Prevent removing the last Treasurer role when editing
             if (oldPin && appUsers[oldPin]?.role === 'TREASURER' && role !== 'TREASURER') {
                 const treasurerCount = Object.values(appUsers).filter(u => u.role === 'TREASURER').length;
                 if (treasurerCount <= 1) {
@@ -929,7 +989,6 @@
                 appUsers[newPin] = { name, role };
                 await saveAppConfig();
 
-                // If Treasurer edited their own account, update session
                 if (currentUser.pin === oldPin) {
                     currentUser = { pin: newPin, name, role };
                     sessionStorage.setItem('cshcs_user_v3', JSON.stringify(currentUser));
@@ -966,7 +1025,6 @@
             }
         }
 
-        // Save Bank Names & Opening Balances
         document.getElementById('bank-settings-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
@@ -997,11 +1055,12 @@
         }
 
         function exportCSV() {
-            let csv = "Date,Voucher No,Type,Account,Particulars,Amount,Entered By,Status\n";
+            let csv = "Date,Voucher No,Type,From/Account,To Account,Particulars,Amount,Entered By,Status\n";
             allTransactions.forEach(tx => {
                 const acc = bankNames[tx.account] || tx.account;
+                const toAcc = tx.toAccount ? (bankNames[tx.toAccount] || tx.toAccount) : "";
                 const desc = `"${(tx.desc || '').replace(/"/g, '""')}"`;
-                csv += `${tx.date},${tx.voucher || ''},${tx.type},${acc},${desc},${tx.amount},${tx.enteredBy},${tx.status}\n`;
+                csv += `${tx.date},${tx.voucher || ''},${tx.type === 'CONTRA' ? 'TRANSFER' : tx.type},${acc},${toAcc},${desc},${tx.amount},${tx.enteredBy},${tx.status}\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
