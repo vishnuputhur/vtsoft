@@ -206,22 +206,23 @@
     text-overflow: ellipsis;
   }
 
+  /* 5-Tab Navigation Bar */
   nav.tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     background: rgba(11, 16, 27, 0.9);
     border-bottom: 1px solid var(--border);
-    padding: 6px 8px;
-    gap: 6px;
+    padding: 6px 6px;
+    gap: 4px;
     flex-shrink: 0;
   }
   .tab-btn {
-    padding: 7px 4px;
+    padding: 7px 2px;
     background: transparent;
     border: 1px solid transparent;
     border-radius: 10px;
     color: var(--text-sub);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
     cursor: pointer;
     font-family: inherit;
@@ -232,7 +233,7 @@
     transition: all 0.2s ease;
     position: relative;
   }
-  .tab-btn .tab-ico { font-size: 15px; line-height: 1; }
+  .tab-btn .tab-ico { font-size: 14px; line-height: 1; }
   .tab-btn.active {
     color: var(--gold-light);
     background: var(--gold-glow);
@@ -240,19 +241,23 @@
   }
   .ev-badge {
     position: absolute;
-    top: 3px;
-    right: 8px;
+    top: 2px;
+    right: 4px;
     background: var(--gold);
     color: #000;
     font-size: 9px;
     font-weight: 800;
-    min-width: 16px;
-    height: 16px;
+    min-width: 15px;
+    height: 15px;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0 4px;
+  }
+  .sus-badge {
+    background: var(--crimson);
+    color: #fff;
   }
 
   main {
@@ -394,7 +399,7 @@
   }
   .btn-sm { padding: 8px 12px; font-size: 12px; margin-top: 8px; }
 
-  input, textarea {
+  input, textarea, select {
     width: 100%;
     padding: 11px 13px;
     background: var(--bg-input);
@@ -405,7 +410,7 @@
     font-family: inherit;
     margin-bottom: 10px;
   }
-  input:focus, textarea:focus {
+  input:focus, textarea:focus, select:focus {
     outline: none;
     border-color: var(--gold);
     box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
@@ -558,6 +563,119 @@
     flex-shrink: 0;
   }
   .send-btn:disabled { opacity: 0.5; }
+
+  /* Suspects Board Cards */
+  .add-suspect-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .add-suspect-row input {
+    margin-bottom: 0;
+    padding: 9px 10px;
+    font-size: 12.5px;
+  }
+  .add-sus-btn {
+    padding: 0 14px;
+    background: var(--gold);
+    color: #0b0e14;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+
+  .suspect-card {
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.08), rgba(23, 32, 51, 0.95));
+    border: 1px solid var(--border);
+    border-left: 3.5px solid var(--crimson);
+    border-radius: 11px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: all 0.2s ease;
+  }
+  .suspect-card.cleared {
+    background: rgba(16, 185, 129, 0.06);
+    border-left-color: var(--emerald);
+    opacity: 0.72;
+  }
+  .sus-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .sus-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .suspect-card.cleared .sus-name {
+    text-decoration: line-through;
+    color: var(--text-sub);
+  }
+  .sus-role {
+    font-size: 11.5px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .sus-status-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+  }
+  .suspect-card.cleared .sus-status-pill {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.4);
+  }
+  .sus-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sus-act-btn {
+    flex: 1;
+    min-width: 90px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: center;
+  }
+  .sus-act-btn.exam {
+    border-color: var(--border-gold);
+    color: var(--gold-light);
+    background: var(--gold-glow);
+  }
+  .sus-act-btn.clear-btn {
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #6ee7b7;
+  }
+  .sus-del-btn {
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.1);
+    color: #fca5a5;
+    font-size: 11px;
+    cursor: pointer;
+  }
 
   .evidence-item {
     background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), rgba(23, 32, 51, 0.9));
@@ -886,7 +1004,7 @@
   </div>
   <div class="header-actions">
     <button class="icon-btn gold" id="btn-voice-toggle" onclick="toggleTTS()" title="Voice On/Off">🔊</button>
-    <button class="icon-btn" onclick="toggleLang()" id="btn-lang">EN</button>
+    <button class="icon-btn gold" onclick="toggleLang()" id="btn-lang">🌐 മലയാളം</button>
     <button class="icon-btn" onclick="openTutorial()" title="How to Play">?</button>
     <button class="icon-btn" onclick="openSettings()" title="Settings">⚙️</button>
   </div>
@@ -929,11 +1047,16 @@
 <nav class="tabs">
   <button class="tab-btn active" onclick="switchTab('case')" id="tab-case">
     <span class="tab-ico">📁</span>
-    <span id="lbl-tab-case">കേസ് ഫയൽ</span>
+    <span id="lbl-tab-case">കേസ്</span>
   </button>
   <button class="tab-btn" onclick="switchTab('chat')" id="tab-chat">
     <span class="tab-ico">🔍</span>
     <span id="lbl-tab-chat">അന്വേഷണം</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('suspects')" id="tab-suspects">
+    <span class="tab-ico">👤</span>
+    <span id="lbl-tab-sus">പ്രതികൾ</span>
+    <span class="ev-badge sus-badge" id="sus-count">0</span>
   </button>
   <button class="tab-btn" onclick="switchTab('evidence')" id="tab-evidence">
     <span class="tab-ico">🗂️</span>
@@ -942,7 +1065,7 @@
   </button>
   <button class="tab-btn" onclick="switchTab('board')" id="tab-board">
     <span class="tab-ico">🏆</span>
-    <span id="lbl-tab-board">സ്കോർബോർഡ്</span>
+    <span id="lbl-tab-board">റാങ്ക്</span>
   </button>
 </nav>
 
@@ -995,7 +1118,7 @@
     <div class="chat-box" id="chat-messages">
       <div class="empty-chat" id="empty-chat-msg">
         <span class="big-ico">🕵️‍♂️</span>
-        <span id="ui-empty-chat">ആദ്യം 'കേസ് ഫയൽ' ടാബിൽ നിന്ന് ഒരു പുതിയ കേസ് തുടങ്ങുക. ചാക്കോ വിവരങ്ങളുമായി തയ്യാറാണ്!</span>
+        <span id="ui-empty-chat">ആദ്യം 'കേസ്' ടാബിൽ നിന്ന് ഒരു പുതിയ കേസ് തുടങ്ങുക. ചാക്കോ വിവരങ്ങളുമായി തയ്യാറാണ്!</span>
       </div>
     </div>
 
@@ -1008,7 +1131,28 @@
     </div>
   </div>
 
-  <!-- TAB 3: EVIDENCE LOCKER -->
+  <!-- TAB 3: SUSPECTS BOARD -->
+  <div class="tab-pane" id="pane-suspects">
+    <div class="card" style="flex:1; overflow-y:auto;">
+      <div class="card-header">
+        <h2 id="ui-sus-title">👤 സംശയിക്കുന്നവരുടെ പട്ടിക</h2>
+        <span class="dossier-stamp" id="sus-summary-badge">0 ACTIVE</span>
+      </div>
+      <p id="ui-sus-desc" style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">
+        പുതിയ സംശയിക്കുന്നവരെ ചേർക്കാം, ക്രോസ് എക്സാമിൻ ചെയ്യാം, അല്ലെങ്കിൽ നിരപരാധികളെ ഒഴിവാക്കാം:
+      </p>
+      <div class="add-suspect-row">
+        <input type="text" id="new-sus-name" placeholder="പേര് (ഉദാ: രാഹുൽ)" style="flex:1.2;">
+        <input type="text" id="new-sus-role" placeholder="വിവരണം (ഉദാ: ഡ്രൈവർ)" style="flex:1;">
+        <button class="add-sus-btn" onclick="addSuspectManual()" id="btn-add-sus">+ ചേർക്കുക</button>
+      </div>
+      <div id="suspects-list" style="display:flex; flex-direction:column; gap:9px;">
+        <p style="color:var(--text-sub); font-size:13px;">ഇതുവരെ ആരെയും സംശയപട്ടികയിൽ ചേർത്തിട്ടില്ല.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: EVIDENCE LOCKER -->
   <div class="tab-pane" id="pane-evidence">
     <div class="card" style="flex:1; overflow-y:auto;">
       <div class="card-header">
@@ -1022,7 +1166,7 @@
     <button class="btn btn-danger" onclick="openVerdictModal()" id="btn-verdict">⚖️ കേസ് അവസാനിപ്പിക്കുക & കോടതിയിൽ ഹാജരാക്കുക</button>
   </div>
 
-  <!-- TAB 4: LEADERBOARD -->
+  <!-- TAB 5: LEADERBOARD -->
   <div class="tab-pane" id="pane-board">
     <div class="card" style="flex:1; overflow-y:auto;">
       <div class="card-header">
@@ -1088,9 +1232,17 @@
 <!-- SETTINGS & API DIAGNOSTICS MODAL -->
 <div class="modal-overlay" id="settings-modal">
   <div class="modal-box">
-    <h2>⚙️ Settings & Diagnostics</h2>
-    <p style="font-size:12px; color:var(--text-sub); margin-bottom:8px;">
-      API Key (Firebase-ൽ നിന്ന് ഓട്ടോമാറ്റിക്കായി സിങ്ക് ആകും, ആവശ്യമെങ്കിൽ ഇവിടെ മാറ്റാം):
+    <h2>⚙️ Settings & Voice</h2>
+    <p style="font-size:12px; color:var(--text-sub); margin-bottom:6px;">
+      S.I. ചാക്കോയുടെ ശബ്ദം (Male Voice Selection):
+    </p>
+    <div style="display:flex; gap:6px; margin-bottom:12px;">
+      <select id="voice-select" onchange="saveVoiceChoice()" style="margin-bottom:0; flex:1; font-size:12px;"></select>
+      <button class="btn btn-secondary" onclick="testChackoVoice()" style="width:auto; padding:0 12px; font-size:12px;">🔊 Test</button>
+    </div>
+
+    <p style="font-size:12px; color:var(--text-sub); margin-bottom:6px;">
+      API Key (Firebase-ൽ നിന്ന് ഓട്ടോമാറ്റിക്കായി സിങ്ക് ആകും):
     </p>
     <input type="password" id="setting-api-key" placeholder="AIzaSy...">
     <div style="display:flex; gap:8px; margin-bottom:10px;">
@@ -1135,12 +1287,14 @@
   let state = {
     lang: localStorage.getItem('cbi_lang') || 'ml',
     ttsEnabled: localStorage.getItem('cbi_tts') !== 'false',
+    voiceURI: localStorage.getItem('cbi_voice_uri') || '',
     user: loadLS('cbi_user', null),
     apiKey: localStorage.getItem('cbi_gemini_key') || '',
     preferredModel: localStorage.getItem('cbi_working_model') || '',
     difficulty: 'Easy',
     caseData: loadLS('cbi_current_case', null),
     chatHistory: loadLS('cbi_chat_history', []),
+    suspects: loadLS('cbi_suspects', []),
     evidences: loadLS('cbi_evidences', []),
     isBusy: false
   };
@@ -1174,14 +1328,15 @@
     ml: {
       title: "സേതുരാമയ്യർ CBI",
       sub: "CASE FILES • KERALA UNIT",
-      langBtn: "EN",
+      langBtn: "🌐 മലയാളം",
       chacko: "S.I. ചാക്കോ",
       statusIdle: "അയ്യർ സാറിന്റെ നിർദ്ദേശത്തിനായി കാത്തിരിക്കുന്നു...",
       statusWork: "ചാക്കോ അന്വേഷണം നടത്തുന്നു...",
-      tabCase: "കേസ് ഫയൽ",
+      tabCase: "കേസ്",
       tabChat: "അന്വേഷണം",
+      tabSus: "പ്രതികൾ",
       tabEv: "തെളിവുകൾ",
-      tabBoard: "സ്കോർബോർഡ്",
+      tabBoard: "റാങ്ക്",
       newCaseTitle: "📁 പുതിയ കേസ് തിരഞ്ഞെടുക്കുക",
       newCaseDesc: "അന്വേഷണത്തിന്റെ കാഠിന്യം തിരഞ്ഞെടുത്ത് പുതിയ കൊലപാതക കേസ് ഫയൽ തുറക്കുക:",
       diffEasy: "3 പ്രതികൾ • സൂചനകൾ",
@@ -1189,9 +1344,20 @@
       diffTough: "സങ്കീർണ്ണം • സൂചനയില്ല",
       startBtn: "⚡ പുതിയ കേസ് തുടങ്ങുക",
       goChatBtn: "അന്വേഷണ മുറിയിലേക്ക് കടക്കുക →",
-      emptyChat: "ആദ്യം 'കേസ് ഫയൽ' ടാബിൽ നിന്ന് ഒരു പുതിയ കേസ് തുടങ്ങുക. ചാക്കോ വിവരങ്ങളുമായി തയ്യാറാണ്!",
+      emptyChat: "ആദ്യം 'കേസ്' ടാബിൽ നിന്ന് ഒരു പുതിയ കേസ് തുടങ്ങുക. ചാക്കോ വിവരങ്ങളുമായി തയ്യാറാണ്!",
       placeholder: "ചാക്കോയോട് നിർദ്ദേശം പറയുക...",
       sendBtn: "അയക്കുക",
+      susTitle: "👤 സംശയിക്കുന്നവരുടെ പട്ടിക",
+      susDesc: "പുതിയ സംശയിക്കുന്നവരെ ചേർക്കാം, ക്രോസ് എക്സാമിൻ ചെയ്യാം, അല്ലെങ്കിൽ നിരപരാധികളെ ഒഴിവാക്കാം:",
+      susNamePh: "പേര് (ഉദാ: രാഹുൽ)",
+      susRolePh: "വിവരണം (ഉദാ: ഡ്രൈവർ)",
+      susAddBtn: "+ ചേർക്കുക",
+      susEmpty: "ഇതുവരെ ആരെയും സംശയപട്ടികയിൽ ചേർത്തിട്ടില്ല.",
+      susStatusActive: "🔴 സംശയത്തിൽ",
+      susStatusCleared: "🟢 ഒഴിവാക്കി",
+      susBtnExam: "🗣️ ചോദ്യം ചെയ്യുക",
+      susBtnClear: "✅ ഒഴിവാക്കുക",
+      susBtnRestore: "🔄 വീണ്ടും ചേർക്കുക",
       evTitle: "🗂️ ശേഖരിച്ച തെളിവുകൾ",
       evEmpty: "ഇതുവരെ തെളിവുകളൊന്നും ശേഖരിച്ചിട്ടില്ല.",
       verdictBtn: "⚖️ കേസ് അവസാനിപ്പിക്കുക & കോടതിയിൽ ഹാജരാക്കുക",
@@ -1229,10 +1395,10 @@
       tutOk: "മനസ്സിലായി, അന്വേഷണം തുടങ്ങാം!",
       tutHtml: `
         <p><b>1. നിങ്ങളുടെ റോൾ:</b> നിങ്ങൾ CBI ചീഫ് ഓഫീസർ <b>സേതുരാമയ്യർ</b> ആണ്. <b>S.I. ചാക്കോ</b> നിങ്ങളുടെ അസിസ്റ്റന്റാണ്.</p>
-        <p><b>2. കേസ് തുടങ്ങുക:</b> 'കേസ് ഫയൽ' ടാബിൽ നിന്ന് Easy, Medium, അല്ലെങ്കിൽ Tough തിരഞ്ഞെടുത്ത് പുതിയ കേസ് തുറക്കുക.</p>
-        <p><b>3. അന്വേഷണം & വോയ്‌സ്:</b> 'അന്വേഷണം' ടാബിലെ ക്വിക്ക് ബട്ടണുകളോ മൈക്ക് ബട്ടണോ (🎤) ഉപയോഗിച്ച് ചാക്കോയ്ക്ക് നിർദ്ദേശം നൽകാം.</p>
-        <p><b>4. തെളിവുകൾ:</b> കണ്ടെത്തുന്ന പ്രധാന സൂചനകൾ ഓട്ടോമാറ്റിക്കായി 'തെളിവുകൾ' ടാബിൽ സേവ് ആകും.</p>
-        <p><b>5. കോടതി വിധി & സ്കോർ:</b> പ്രതിയെ ഉറപ്പിച്ചാൽ 'കേസ് അവസാനിപ്പിക്കുക' അമർത്തി വാദിക്കുക. നിങ്ങളുടെ മികവിന് 100-ൽ മാർക്ക് ലഭിക്കും!</p>
+        <p><b>2. കേസ് തുടങ്ങുക:</b> 'കേസ്' ടാബിൽ നിന്ന് Easy, Medium, അല്ലെങ്കിൽ Tough തിരഞ്ഞെടുത്ത് പുതിയ കേസ് തുറക്കുക.</p>
+        <p><b>3. പ്രതികളുടെ ലിസ്റ്റ് (Suspects):</b> 'പ്രതികൾ' ടാബിൽ സംശയിക്കുന്നവരുടെ ലിസ്റ്റ് കാണാം. അവിടെ നിന്ന് നേരിട്ട് ക്രോസ് എക്സാമിൻ ചെയ്യാനും, നിരപരാധികളെ ഒഴിവാക്കാനും, പുതിയ പേരുകൾ ചേർക്കാനും സാധിക്കും.</p>
+        <p><b>4. അന്വേഷണം & വോയ്‌സ്:</b> 'അന്വേഷണം' ടാബിലെ ക്വിക്ക് ബട്ടണുകളോ മൈക്ക് ബട്ടണോ (🎤) ഉപയോഗിച്ച് ചാക്കോയ്ക്ക് നിർദ്ദേശം നൽകാം.</p>
+        <p><b>5. കോടതി വിധി & സ്കോർ:</b> പ്രതിയെ ഉറപ്പിച്ചാൽ 'തെളിവുകൾ' ടാബിലെ 'കേസ് അവസാനിപ്പിക്കുക' അമർത്തി വാദിക്കുക!</p>
       `,
       quickChips: [
         { label: "🩸 പോസ്റ്റ്‌മോർട്ടം", text: "ചാക്കോ, പോസ്റ്റ്‌മോർട്ടം റിപ്പോർട്ടും മരണസമയവും വിശദമായി പറയൂ." },
@@ -1245,14 +1411,15 @@
     en: {
       title: "Sethurama Iyer CBI",
       sub: "CASE FILES • KERALA UNIT",
-      langBtn: "മല",
+      langBtn: "🌐 English",
       chacko: "S.I. Chacko",
       statusIdle: "Awaiting orders from Iyer Sir...",
       statusWork: "Chacko is investigating...",
-      tabCase: "Case File",
-      tabChat: "Investigate",
+      tabCase: "Case",
+      tabChat: "Chat",
+      tabSus: "Suspects",
       tabEv: "Evidence",
-      tabBoard: "Rankings",
+      tabBoard: "Rank",
       newCaseTitle: "📁 Open New Case File",
       newCaseDesc: "Choose investigation difficulty and launch a brand new Kerala crime mystery:",
       diffEasy: "3 Suspects • Clear Clues",
@@ -1260,9 +1427,20 @@
       diffTough: "Complex • No Free Hints",
       startBtn: "⚡ Start New Investigation",
       goChatBtn: "Enter Investigation Room →",
-      emptyChat: "Start a new case from the 'Case File' tab first. S.I. Chacko is standing by!",
+      emptyChat: "Start a new case from the 'Case' tab first. S.I. Chacko is standing by!",
       placeholder: "Give orders to S.I. Chacko...",
       sendBtn: "Send",
+      susTitle: "👤 Suspects Board",
+      susDesc: "Add new suspects, cross-examine them directly, or clear innocent persons:",
+      susNamePh: "Name (e.g. Rahul)",
+      susRolePh: "Role/Note (e.g. Driver)",
+      susAddBtn: "+ Add",
+      susEmpty: "No suspects listed yet.",
+      susStatusActive: "🔴 Suspect",
+      susStatusCleared: "🟢 Cleared",
+      susBtnExam: "🗣️ Cross-Examine",
+      susBtnClear: "✅ Rule Out",
+      susBtnRestore: "🔄 Re-Suspect",
       evTitle: "🗂️ Evidence Locker",
       evEmpty: "No evidence logged yet.",
       verdictBtn: "⚖️ Close Case & Present in Court",
@@ -1300,10 +1478,10 @@
       tutOk: "Got it, Let's Investigate!",
       tutHtml: `
         <p><b>1. Your Role:</b> You are CBI Chief <b>Sethurama Iyer</b>. <b>S.I. Chacko</b> executes your field orders.</p>
-        <p><b>2. Open a Case:</b> Pick Easy, Medium, or Tough in the Case File tab to generate an original murder mystery.</p>
-        <p><b>3. Investigate:</b> Use Quick Order chips, type, or tap the mic (🎤) to ask for forensic reports, CDR, CCTV, or interrogations.</p>
-        <p><b>4. Evidence Locker:</b> Every key clue discovered is logged automatically in the Evidence tab.</p>
-        <p><b>5. Courtroom Verdict:</b> Once you crack the case, submit your final courtroom argument to earn a score out of 100!</p>
+        <p><b>2. Open a Case:</b> Pick Easy, Medium, or Tough in the Case tab to generate an original murder mystery.</p>
+        <p><b>3. Suspects Board:</b> Open the Suspects tab to cross-examine individuals, rule out cleared people, or add new suspects manually.</p>
+        <p><b>4. Investigate:</b> Use Quick Order chips, type, or tap the mic (🎤) to ask for forensic reports, CDR, CCTV, or interrogations.</p>
+        <p><b>5. Courtroom Verdict:</b> Once you crack the case, submit your final courtroom argument from the Evidence tab!</p>
       `,
       quickChips: [
         { label: "🩸 Postmortem", text: "Chacko, give me the detailed postmortem report and exact time of death." },
@@ -1315,6 +1493,95 @@
     }
   };
 
+  // --- MALE VOICE ENGINE FOR S.I. CHACKO ---
+  let availableVoices = [];
+  function loadSystemVoices() {
+    if (!('speechSynthesis' in window)) return;
+    availableVoices = window.speechSynthesis.getVoices() || [];
+    populateVoiceDropdown();
+  }
+  if ('speechSynthesis' in window) {
+    loadSystemVoices();
+    window.speechSynthesis.onvoiceschanged = loadSystemVoices;
+  }
+
+  function populateVoiceDropdown() {
+    const sel = document.getElementById('voice-select');
+    if (!sel) return;
+    const mlVoices = availableVoices.filter(v =>
+      (v.lang || '').toLowerCase().startsWith('ml') ||
+      (v.lang || '').toLowerCase().includes('in') ||
+      (v.name || '').toLowerCase().includes('malayalam')
+    );
+    const list = mlVoices.length > 0 ? mlVoices : availableVoices;
+    sel.innerHTML = `<option value="">Auto (Malayalam Male Pitch)</option>` +
+      list.map(v => `<option value="${v.voiceURI}" ${state.voiceURI === v.voiceURI ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('');
+  }
+
+  window.saveVoiceChoice = () => {
+    const val = document.getElementById('voice-select').value;
+    state.voiceURI = val;
+    localStorage.setItem('cbi_voice_uri', val);
+  };
+
+  window.testChackoVoice = () => {
+    const sample = state.lang === 'ml'
+      ? "അയ്യർ സാറേ, എസ്.ഐ. ചാക്കോ റിപ്പോർട്ട് ചെയ്യുന്നു. തെളിവുകളെല്ലാം റെഡിയാണ് സാർ!"
+      : "Iyer Sir, S.I. Chacko reporting for duty. All forensic files are ready!";
+    speakText(sample, true);
+  };
+
+  function pickChackoMaleVoice(targetLang) {
+    if (!availableVoices.length && 'speechSynthesis' in window) {
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    if (state.voiceURI) {
+      const chosen = availableVoices.find(v => v.voiceURI === state.voiceURI);
+      if (chosen) return chosen;
+    }
+    const isMl = targetLang.startsWith('ml');
+    const langVoices = availableVoices.filter(v =>
+      isMl
+        ? ((v.lang || '').toLowerCase().startsWith('ml') || (v.name || '').toLowerCase().includes('malayalam'))
+        : (v.lang || '').toLowerCase().startsWith('en')
+    );
+    if (!langVoices.length) return null;
+
+    // Prefer male identifiers if multiple voices exist on the device
+    const maleHint = langVoices.find(v => {
+      const n = `${v.name} ${v.voiceURI}`.toLowerCase();
+      return (n.includes('male') || n.includes('man') || n.includes('mlm') || n.includes('midhun') || n.includes('ravi') || n.includes('prabhat')) &&
+             !n.includes('female') && !n.includes('woman') && !n.includes('mlf');
+    });
+    return maleHint || langVoices[0];
+  }
+
+  function speakText(text, force = false) {
+    if ((!state.ttsEnabled && !force) || !('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const cleanText = String(text).replace(/[*#_🏆⚖️📁👤🗂️]/g, '').substring(0, 380);
+    const targetLang = state.lang === 'ml' ? 'ml-IN' : 'en-IN';
+    const utter = new SpeechSynthesisUtterance(cleanText);
+    utter.lang = targetLang;
+
+    const chosenVoice = pickChackoMaleVoice(targetLang);
+    if (chosenVoice) {
+      utter.voice = chosenVoice;
+      utter.lang = chosenVoice.lang || targetLang;
+    }
+
+    // Lower pitch (0.78) gives a natural masculine tone even on single-voice Android engines
+    utter.pitch = 0.78;
+    utter.rate = 1.03;
+
+    const ring = document.getElementById('chacko-ring');
+    utter.onstart = () => ring.classList.add('speaking');
+    utter.onend = () => ring.classList.remove('speaking');
+    utter.onerror = () => ring.classList.remove('speaking');
+    window.speechSynthesis.speak(utter);
+  }
+
+  // --- API KEY INIT ---
   async function initApiKey() {
     try {
       const snap = await getDoc(doc(db, "cbi_config", "gemini"));
@@ -1340,6 +1607,7 @@
 
   window.addEventListener('DOMContentLoaded', async () => {
     await initApiKey();
+    loadSystemVoices();
     document.getElementById('btn-voice-toggle').innerText = state.ttsEnabled ? '🔊' : '🔇';
     applyLanguage();
     if (!state.user) {
@@ -1426,7 +1694,9 @@
     state.lang = state.lang === 'ml' ? 'en' : 'ml';
     localStorage.setItem('cbi_lang', state.lang);
     applyLanguage();
+    renderSuspects();
     renderEvidences();
+    showToast(state.lang === 'ml' ? "ഭാഷ: മലയാളം സെറ്റ് ചെയ്തു" : "Language set to English", "info");
   };
 
   function applyLanguage() {
@@ -1439,6 +1709,7 @@
 
     document.getElementById('lbl-tab-case').innerText = t.tabCase;
     document.getElementById('lbl-tab-chat').innerText = t.tabChat;
+    document.getElementById('lbl-tab-sus').innerText = t.tabSus;
     document.getElementById('lbl-tab-ev').innerText = t.tabEv;
     document.getElementById('lbl-tab-board').innerText = t.tabBoard;
 
@@ -1455,6 +1726,13 @@
 
     document.getElementById('chat-input').placeholder = t.placeholder;
     document.getElementById('btn-send').innerText = t.sendBtn;
+
+    document.getElementById('ui-sus-title').innerText = t.susTitle;
+    document.getElementById('ui-sus-desc').innerText = t.susDesc;
+    document.getElementById('new-sus-name').placeholder = t.susNamePh;
+    document.getElementById('new-sus-role').placeholder = t.susRolePh;
+    document.getElementById('btn-add-sus').innerText = t.susAddBtn;
+
     document.getElementById('ui-ev-title').innerText = t.evTitle;
     document.getElementById('btn-verdict').innerText = t.verdictBtn;
     document.getElementById('ui-lb-title').innerText = t.lbTitle;
@@ -1503,6 +1781,117 @@
     document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
     el.classList.add('selected');
   };
+
+  // --- SUSPECTS MANAGEMENT (Add, Cross-Examine, Clear/Restore, Delete) ---
+  function mergeSuspects(newSusList, clearedList = []) {
+    let changed = false;
+    if (Array.isArray(newSusList)) {
+      for (const s of newSusList) {
+        const cleanName = (s.name || '').trim();
+        if (!cleanName) continue;
+        const exists = state.suspects.some(ex => ex.name.toLowerCase() === cleanName.toLowerCase());
+        if (!exists) {
+          state.suspects.push({ name: cleanName, role: (s.role || '').trim(), status: 'suspect' });
+          changed = true;
+        }
+      }
+    }
+    if (Array.isArray(clearedList)) {
+      for (const cName of clearedList) {
+        const target = state.suspects.find(ex => ex.name.toLowerCase().includes(cName.toLowerCase()));
+        if (target && target.status !== 'cleared') {
+          target.status = 'cleared';
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      saveLocalState();
+      renderSuspects();
+    }
+  }
+
+  window.addSuspectManual = () => {
+    const nameEl = document.getElementById('new-sus-name');
+    const roleEl = document.getElementById('new-sus-role');
+    const name = nameEl.value.trim();
+    const role = roleEl.value.trim();
+    if (!name) return showToast(state.lang === 'ml' ? "സംശയിക്കുന്നയാളുടെ പേര് നൽകുക!" : "Enter suspect name!", "error");
+
+    const exists = state.suspects.some(s => s.name.toLowerCase() === name.toLowerCase());
+    if (exists) return showToast(state.lang === 'ml' ? "ഈ പേര് ലിസ്റ്റിലുണ്ട്!" : "Already in suspects list!", "error");
+
+    state.suspects.push({ name, role, status: 'suspect' });
+    nameEl.value = '';
+    roleEl.value = '';
+    saveLocalState();
+    renderSuspects();
+    showToast(state.lang === 'ml' ? `👤 ${name}-നെ സംശയപട്ടികയിൽ ചേർത്തു` : `👤 Added ${name} to suspects`, "success");
+  };
+
+  window.toggleSuspectStatus = (idx) => {
+    const item = state.suspects[idx];
+    if (!item) return;
+    item.status = item.status === 'cleared' ? 'suspect' : 'cleared';
+    saveLocalState();
+    renderSuspects();
+    const msg = item.status === 'cleared'
+      ? (state.lang === 'ml' ? `🟢 ${item.name}-നെ സംശയത്തിൽ നിന്ന് ഒഴിവാക്കി` : `🟢 ${item.name} ruled out`)
+      : (state.lang === 'ml' ? `🔴 ${item.name}-നെ വീണ്ടും സംശയപട്ടികയിൽ ചേർത്തു` : `🔴 ${item.name} marked as suspect again`);
+    showToast(msg, "info");
+  };
+
+  window.deleteSuspect = (idx) => {
+    state.suspects.splice(idx, 1);
+    saveLocalState();
+    renderSuspects();
+  };
+
+  window.crossExamineSuspect = (idx) => {
+    const item = state.suspects[idx];
+    if (!item || state.isBusy) return;
+    switchTab('chat');
+    const q = state.lang === 'ml'
+      ? `ചാക്കോ, ${item.name}-നെ വിശദമായി ക്രോസ് എക്സാമിൻ ചെയ്യൂ. അയാളുടെ മൊഴിയിലെ വൈരുദ്ധ്യങ്ങളും അലിബിയും (Alibi) പരിശോധിക്കൂ.`
+      : `Chacko, cross-examine ${item.name} thoroughly. Check for contradictions in their statement and verify their alibi.`;
+    document.getElementById('chat-input').value = q;
+    sendMessage();
+  };
+
+  function renderSuspects() {
+    const t = i18n[state.lang];
+    const activeCount = state.suspects.filter(s => s.status !== 'cleared').length;
+    document.getElementById('sus-count').innerText = activeCount;
+    document.getElementById('sus-summary-badge').innerText = `${activeCount} ACTIVE`;
+
+    const list = document.getElementById('suspects-list');
+    if (state.suspects.length === 0) {
+      list.innerHTML = `<p style="color:var(--text-sub); font-size:13px;">${t.susEmpty}</p>`;
+      return;
+    }
+
+    list.innerHTML = state.suspects.map((s, idx) => {
+      const isCleared = s.status === 'cleared';
+      const statusLabel = isCleared ? t.susStatusCleared : t.susStatusActive;
+      const toggleLabel = isCleared ? t.susBtnRestore : t.susBtnClear;
+      return `
+        <div class="suspect-card ${isCleared ? 'cleared' : ''}">
+          <div class="sus-top">
+            <div>
+              <div class="sus-name">${formatMessageText(s.name)}</div>
+              ${s.role ? `<div class="sus-role">${formatMessageText(s.role)}</div>` : ''}
+            </div>
+            <span class="sus-status-pill">${statusLabel}</span>
+          </div>
+          <div class="sus-actions">
+            <button class="sus-act-btn exam" onclick="crossExamineSuspect(${idx})">${t.susBtnExam}</button>
+            <button class="sus-act-btn clear-btn" onclick="toggleSuspectStatus(${idx})">${toggleLabel}</button>
+            <button class="sus-del-btn" onclick="deleteSuspect(${idx})" title="Remove">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 
   // --- POPUP LOADER ---
   function setWorking(busy, mode = 'investigate') {
@@ -1560,24 +1949,116 @@
     showToast(state.lang === 'ml' ? "അന്വേഷണ റിക്വസ്റ്റ് റദ്ദാക്കി." : "Investigation request cancelled.", "info");
   };
 
-  // --- FAST THINKING CONFIG PER MODEL ---
-  function buildGenConfig(modelName, includeThinking = true) {
-    const cfg = { responseMimeType: "application/json", temperature: 0.7 };
-    if (!includeThinking) return cfg;
-
-    const m = (modelName || "").toLowerCase();
-    if (
-      m.includes("3.5-flash-lite") ||
-      m.includes("3.1-flash-lite") ||
-      m.includes("3.6-flash")
-    ) {
-      cfg.thinkingConfig = { thinkingLevel: "minimal" };
-    } else if (m.includes("3.8-flash") || m.includes("gemini-4")) {
-      cfg.thinkingConfig = { thinkingLevel: "low" };
-    } else if (m.includes("2.5-flash") && !m.includes("lite")) {
-      cfg.thinkingConfig = { thinkingBudget: 0 };
+  // --- SAFE HTTP & PLAIN-TEXT PARSER ---
+  async function fetchWithTimeout(url, options, timeoutMs = 45000) {
+    const controller = new AbortController();
+    activeAbortController = controller;
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+      if (activeAbortController === controller) activeAbortController = null;
     }
-    return cfg;
+  }
+
+  async function safeReadApiJson(res, contextLabel = "Server") {
+    const rawBody = await res.text();
+    if (!rawBody || !rawBody.trim()) {
+      throw new Error(`${contextLabel}: സെർവറിൽ നിന്ന് ശൂന്യമായ മറുപടിയാണ് (Empty Response) ലഭിച്ചത്.`);
+    }
+    try {
+      return JSON.parse(rawBody);
+    } catch {
+      throw new Error(`${contextLabel}: അപ്രതീക്ഷിത മറുപടി (${rawBody.slice(0, 120)})`);
+    }
+  }
+
+  function parseTaggedText(rawText) {
+    const clean = String(rawText || '').trim();
+    if (!clean) {
+      throw new Error("AI-യിൽ നിന്ന് ടെക്സ്റ്റ് മറുപടി ലഭിച്ചില്ല.");
+    }
+
+    let caseTitle = state.caseData?.title || "CBI കേസ് ഫയൽ";
+    let caseSummary = "";
+    let newSuspects = [];
+    let clearedNames = [];
+    let newEvidences = [];
+    let finalScore = 0;
+
+    const titleMatch = clean.match(/^TITLE:\s*(.+)$/im);
+    if (titleMatch) caseTitle = titleMatch[1].trim();
+
+    const sumMatch = clean.match(/^SUMMARY:\s*([\s\S]*?)(?=^(?:SUSPECTS:|CLEARED:|EVIDENCE:|SCORE:|REPLY:)|$)/im);
+    if (sumMatch) caseSummary = sumMatch[1].trim();
+
+    const susMatch = clean.match(/^SUSPECTS:\s*(.+)$/im);
+    if (susMatch) {
+      const sStr = susMatch[1].trim();
+      if (sStr && !/^none$/i.test(sStr) && sStr !== '-' && sStr !== 'ഇല്ല') {
+        newSuspects = sStr
+          .split('|')
+          .map(item => {
+            const t = item.trim();
+            const m = t.match(/^(.+?)\s*\((.+?)\)$/);
+            return m ? { name: m[1].trim(), role: m[2].trim() } : { name: t, role: '' };
+          })
+          .filter(x => x.name.length > 1 && !/^none$/i.test(x.name) && x.name !== 'ഇല്ല');
+      }
+    }
+
+    const clrMatch = clean.match(/^CLEARED:\s*(.+)$/im);
+    if (clrMatch) {
+      const cStr = clrMatch[1].trim();
+      if (cStr && !/^none$/i.test(cStr) && cStr !== '-' && cStr !== 'ഇല്ല') {
+        clearedNames = cStr
+          .split('|')
+          .map(s => s.trim())
+          .filter(s => s.length > 1 && !/^none$/i.test(s) && s !== 'ഇല്ല');
+      }
+    }
+
+    const evMatch = clean.match(/^EVIDENCE:\s*(.+)$/im);
+    if (evMatch) {
+      const evStr = evMatch[1].trim();
+      if (evStr && !/^none$/i.test(evStr) && evStr !== '-' && evStr !== 'ഇല്ല') {
+        newEvidences = evStr
+          .split('|')
+          .map(s => s.trim())
+          .filter(s => s.length > 2 && !/^none$/i.test(s) && s !== 'ഇല്ല');
+      }
+    }
+
+    const scoreMatch = clean.match(/^SCORE:\s*(\d+)/im);
+    if (scoreMatch) {
+      finalScore = Math.min(100, Math.max(0, parseInt(scoreMatch[1], 10) || 0));
+    }
+
+    let replyText = "";
+    const replyMatch = clean.match(/^REPLY:\s*([\s\S]*)$/im);
+    if (replyMatch) {
+      replyText = replyMatch[1].trim();
+    } else {
+      replyText = clean
+        .replace(/^TITLE:.*$/gim, '')
+        .replace(/^SUMMARY:[\s\S]*?(?=^(?:SUSPECTS:|CLEARED:|EVIDENCE:|SCORE:)|$)/gim, '')
+        .replace(/^SUSPECTS:.*$/gim, '')
+        .replace(/^CLEARED:.*$/gim, '')
+        .replace(/^EVIDENCE:.*$/gim, '')
+        .replace(/^SCORE:.*$/gim, '')
+        .trim() || clean;
+    }
+
+    return {
+      case_title: caseTitle,
+      case_summary: caseSummary,
+      new_suspects: newSuspects,
+      cleared_names: clearedNames,
+      chacko_reply: replyText,
+      new_evidences: newEvidences,
+      final_score: finalScore
+    };
   }
 
   // --- API DIAGNOSTICS ---
@@ -1610,42 +2091,35 @@
     log(`✅ 1. API Key ലോഡ് ആയി: ${masked}`);
 
     const t0 = performance.now();
-    let bestModel = null;
+    let bestModel = "gemini-2.5-flash";
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+      const res = await fetchWithTimeout("https://generativelanguage.googleapis.com/v1beta/models", {
         method: 'GET',
-        headers: { 'x-goog-api-key': key },
-        signal: controller.signal
-      });
-      clearTimeout(timer);
+        headers: { 'x-goog-api-key': key }
+      }, 15000);
       const ms = Math.round(performance.now() - t0);
+      const data = await safeReadApiJson(res, "Models API");
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        log(`❌ 2. Server Error (${res.status} in ${ms}ms): ${err?.error?.message || res.statusText}`);
+        log(`❌ 2. Server Error (${res.status} in ${ms}ms): ${data?.error?.message || res.statusText}`);
         btn.disabled = false;
         return;
       }
 
-      const data = await res.json();
       const usable = (data.models || [])
         .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
         .map(m => m.name.replace('models/', ''))
-        .filter(n => (n.includes('flash') || n.includes('hydrogen')) && !n.includes('tts') && !n.includes('image') && !n.includes('audio') && !n.includes('live'));
+        .filter(n => n.includes('flash') && !n.includes('tts') && !n.includes('image') && !n.includes('audio') && !n.includes('live'));
 
-      log(`✅ 2. Server Connected (${ms}ms). ലഭ്യമായ മോഡലുകൾ: ${usable.length}`);
+      log(`✅ 2. Server Connected (${ms}ms). ലഭ്യമായ Flash മോഡലുകൾ: ${usable.length}`);
       const preferredOrder = [
-        "gemini-3.5-flash-lite",
-        "gemini-4-hydrogen",
-        "gemini-3.8-flash",
-        "gemini-3.6-flash",
-        "gemini-flash-latest",
-        "gemini-2.5-flash-lite"
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-3-flash-preview",
+        "gemini-flash-latest"
       ];
-      bestModel = preferredOrder.find(p => usable.includes(p)) || usable[0] || "gemini-3.5-flash-lite";
-      log(`   തിരഞ്ഞെടുത്ത വേഗതയേറിയ മോഡൽ: ${bestModel}`);
+      bestModel = preferredOrder.find(p => usable.includes(p)) || usable[0] || "gemini-2.5-flash";
+      log(`   തിരഞ്ഞെടുത്ത മോഡൽ: ${bestModel}`);
     } catch (e) {
       log(`❌ 2. Network Error: ${e.name === 'AbortError' ? '15s Timeout' : e.message}`);
       btn.disabled = false;
@@ -1654,30 +2128,25 @@
 
     const t1 = performance.now();
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000);
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${bestModel}:generateContent`, {
+      const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${bestModel}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: 'Return JSON: {"status":"READY"}' }] }],
-          generationConfig: buildGenConfig(bestModel, true)
-        }),
-        signal: controller.signal
-      });
-      clearTimeout(timer);
+          contents: [{ role: 'user', parts: [{ text: 'മലയാളത്തിൽ രണ്ട് വാക്ക് മറുപടി തരുക: സിബിഐ തയ്യാർ' }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 60 }
+        })
+      }, 25000);
       const ms = Math.round(performance.now() - t1);
+      const data = await safeReadApiJson(res, bestModel);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        log(`❌ 3. Response Test Failed (${res.status} in ${ms}ms): ${err?.error?.message || res.statusText}`);
+        log(`❌ 3. Malayalam Test Failed (${res.status} in ${ms}ms): ${data?.error?.message || res.statusText}`);
       } else {
-        const data = await res.json();
         const txt = data?.candidates?.[0]?.content?.parts?.find(p => p.text && !p.thought)?.text || 'OK';
         state.preferredModel = bestModel;
         localStorage.setItem('cbi_working_model', bestModel);
-        log(`✅ 3. Live JSON Test വിജയകരം (${ms}ms): ${txt.trim()}`);
-        log("🎉 എല്ലാം 100% റെഡിയാണ്! ഇനി Settings അടച്ച് കേസ് തുടങ്ങാം.");
+        log(`✅ 3. Malayalam Test വിജയകരം (${ms}ms): ${txt.trim()}`);
+        log("🎉 എല്ലാം 100% റെഡിയാണ്! ഇനി Settings അടച്ച് പുതിയ കേസ് തുടങ്ങാം.");
       }
     } catch (e) {
       log(`❌ 3. Live Test Error: ${e.name === 'AbortError' ? '25s Timeout' : e.message}`);
@@ -1686,46 +2155,7 @@
     }
   };
 
-  // --- AI ENGINE ---
-  function parseResponseJson(data) {
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const textPart = parts.find(p => p.text && !p.thought) || parts[0];
-    if (!textPart || !textPart.text) {
-      throw new Error("സെർവറിൽ നിന്ന് ശൂന്യമായ മറുപടിയാണ് ലഭിച്ചത്.");
-    }
-    let raw = textPart.text.trim();
-    raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-    try {
-      return JSON.parse(raw);
-    } catch {
-      const s = raw.indexOf('{');
-      const e = raw.lastIndexOf('}');
-      if (s !== -1 && e > s) {
-        try { return JSON.parse(raw.slice(s, e + 1)); } catch {}
-      }
-      return {
-        case_title: state.caseData?.title || "CBI Case",
-        case_summary: "",
-        chacko_reply: raw,
-        new_evidences: [],
-        is_solved: false,
-        final_score: 0
-      };
-    }
-  }
-
-  async function fetchWithTimeout(url, options, timeoutMs = 60000) {
-    const controller = new AbortController();
-    activeAbortController = controller;
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      return await fetch(url, { ...options, signal: controller.signal });
-    } finally {
-      clearTimeout(timer);
-      if (activeAbortController === controller) activeAbortController = null;
-    }
-  }
-
+  // --- MALAYALAM-ENFORCED AI ENGINE ---
   async function callInvestigationServer(promptText, isNewCase = false) {
     const cleanKey = (state.apiKey || '').trim();
     if (!cleanKey) {
@@ -1733,30 +2163,49 @@
       throw new Error("ദയവായി Settings-ൽ API Key നൽകുക!");
     }
 
-    const langInstruction = state.lang === 'ml'
-      ? "Respond strictly in natural, engaging Malayalam (classic Kerala CBI movie investigation style)."
-      : "Respond strictly in crisp, engaging English.";
+    const isMl = state.lang === 'ml';
+
+    const activeSusNames = state.suspects.filter(s => s.status !== 'cleared').map(s => s.role ? `${s.name} (${s.role})` : s.name);
+    const clearedSusNames = state.suspects.filter(s => s.status === 'cleared').map(s => s.name);
 
     const caseContext = (!isNewCase && state.caseData)
-      ? `\nActive Case Title: ${state.caseData.title}\nCase Summary: ${state.caseData.summary}\nLogged Evidences: ${state.evidences.join(' | ') || 'None yet'}`
+      ? (isMl
+          ? `\nനിലവിലെ കേസ് പേര്: ${state.caseData.title}\nകേസ് സംഗ്രഹം: ${state.caseData.summary}\nസംശയത്തിലുള്ളവർ: ${activeSusNames.join(', ') || 'ഇല്ല'}\nസംശയത്തിൽ നിന്ന് ഒഴിവാക്കിയവർ: ${clearedSusNames.join(', ') || 'ഇല്ല'}\nശേഖരിച്ച തെളിവുകൾ: ${state.evidences.join(' | ') || 'ഇതുവരെ ഇല്ല'}`
+          : `\nActive Case Title: ${state.caseData.title}\nCase Summary: ${state.caseData.summary}\nActive Suspects: ${activeSusNames.join(', ') || 'None'}\nCleared Persons: ${clearedSusNames.join(', ') || 'None'}\nLogged Evidences: ${state.evidences.join(' | ') || 'None yet'}`)
       : "";
 
-    const systemPrompt = `You are S.I. Chacko, the loyal, sharp, slightly witty assistant to CBI Chief Investigating Officer Sethurama Iyer (the user).
-${langInstruction}
+    const systemPrompt = isMl
+      ? `നീ കേരളത്തിലെ സി.ബി.ഐ. യൂണിറ്റിലെ എസ്.ഐ. ചാക്കോ (S.I. Chacko) ആണ്. യൂസർ സി.ബി.ഐ. ചീഫ് ഓഫീസർ സേതുരാമയ്യർ (അയ്യർ സാർ) ആണ്.
+ഭാഷാ നിയമം (ഏറ്റവും പ്രധാനം):
+- മറുപടിയിലെ എല്ലാ വിവരങ്ങളും (TITLE, SUMMARY, SUSPECTS, CLEARED, EVIDENCE, REPLY എന്നിവയെല്ലാം) 100% ശുദ്ധമായ മലയാളത്തിൽ (മലയാളം ലിപിയിൽ മാത്രം) എഴുതണം. ഒരിക്കലും ഇംഗ്ലീഷ് വാചകങ്ങൾ ഉപയോഗിക്കരുത്!
+കേസിന്റെ കാഠിന്യം: ${state.difficulty} (Easy: 3 പ്രതികൾ, വ്യക്തമായ സൂചനകൾ; Medium: 4 പ്രതികൾ, ട്വിസ്റ്റുകൾ; Tough: 5 പ്രതികൾ, സങ്കീർണ്ണമായ അലിബികൾ, സൂചനകളില്ല).${caseContext}
+നിയമങ്ങൾ:
+1. കേരളത്തിൽ നടക്കുന്ന യാഥാർത്ഥ്യബോധമുള്ളതും തെളിയിക്കാൻ കഴിയുന്നതുമായ ഒരു കൊലപാതക കേസ് സൃഷ്ടിച്ച് മുന്നോട്ട് കൊണ്ടുപോകുക. യൂസർ തെളിയിക്കുന്നതുവരെ യഥാർത്ഥ കൊലയാളി ആരാണെന്ന് വെളിപ്പെടുത്തരുത്.
+2. ഫോറൻസിക്, പോസ്റ്റ്‌മോർട്ടം, കോൾ ലിസ്റ്റ് (CDR), CCTV, ബാങ്ക് വിവരങ്ങൾ, ചോദ്യം ചെയ്യൽ എന്നിവ യൂസർ ചോദിക്കുമ്പോൾ മാത്രം കൃത്യമായി നൽകുക. REPLY ഭാഗം ചുരുക്കത്തിലും വ്യക്തമായും (120 വാക്കിൽ താഴെ) 'അയ്യർ സാറേ...' എന്ന ശൈലിയിൽ എഴുതുക.
+3. താഴെ കാണുന്ന കൃത്യമായ ഫോർമാറ്റിൽ (TITLE:, SUMMARY:, SUSPECTS:, CLEARED:, EVIDENCE:, SCORE:, REPLY: എന്നീ കീവേഡുകൾ മാത്രം നിർത്തി, ബാക്കി എല്ലാം മലയാളത്തിൽ) മറുപടി നൽകുക:
+TITLE: <മലയാളത്തിൽ കേസിന്റെ പേര്>
+SUMMARY: <പുതിയ കേസ് ആണെങ്കിൽ മാത്രം: ക്രൈം സീൻ, മരിച്ചയാൾ, സംശയിക്കുന്നവരുടെ വിവരണം എന്നിവ മലയാളത്തിൽ. അല്ലാത്തപ്പോൾ ഒഴിച്ചിടുക>
+SUSPECTS: <പുതിയ കേസിലെയോ അല്ലെങ്കിൽ അന്വേഷണത്തിൽ പുതുതായി സംശയം തോന്നുന്നവരുടെയോ പേരും റോളും | ചിഹ്നം ഇട്ട് എഴുതുക. ഉദാ: രാഹുൽ (മാനേജർ) | മീര (ഭാര്യ). പുതുതായി ആരുമില്ലെങ്കിൽ NONE>
+CLEARED: <ഈ ചോദ്യം ചെയ്യലിൽ നിരപരാധിയെന്ന് തെളിഞ്ഞ ആരെങ്കിലുമുണ്ടെങ്കിൽ അവരുടെ പേര് | ഇട്ട് എഴുതുക, ഇല്ലെങ്കിൽ NONE>
+EVIDENCE: <ഈ ഘട്ടത്തിൽ പുതുതായി കിട്ടിയ 1-2 പ്രധാന തെളിവുകൾ മലയാളത്തിൽ | ചിഹ്നം ഇട്ട് വേർതിരിച്ച് എഴുതുക, ഇല്ലെങ്കിൽ NONE>
+SCORE: <അവസാന കോടതി വിധി വിലയിരുത്തുമ്പോൾ മാത്രം 0 മുതൽ 100 വരെയുള്ള മാർക്ക്, അല്ലാത്തപ്പോൾ 0>
+REPLY:
+<അയ്യർ സാറിനോട് എസ്.ഐ. ചാക്കോ പറയുന്ന മറുപടി പൂർണ്ണമായും മലയാളത്തിൽ>`
+      : `You are S.I. Chacko, the loyal, sharp, slightly witty assistant to CBI Chief Investigating Officer Sethurama Iyer (the user).
+Write ALL sections (TITLE, SUMMARY, SUSPECTS, CLEARED, EVIDENCE, REPLY) strictly in crisp, engaging English.
 Difficulty Level: ${state.difficulty} (Easy: 3 suspects, clear clues; Medium: 4 suspects, twists & red herrings; Tough: 5 suspects, complex alibis, subtle contradictions, no free hints).${caseContext}
 Rules:
-1. Maintain a realistic, internally consistent, solvable murder/crime mystery set in Kerala. Never reveal the killer prematurely unless the user proves it or submits the final courtroom verdict.
-2. Reveal forensic, postmortem, CDR, CCTV, bank, or interrogation details ONLY when the user asks for them. Keep replies crisp and short (under 110 words).
-3. Reply ONLY in valid JSON with these exact keys:
-{
-  "case_title": "Short atmospheric case title",
-  "case_summary": "Brief crime scene, victim, and suspect list with roles (needed on new case, else empty string)",
-  "chacko_reply": "In-character response as S.I. Chacko addressing 'Iyer Sir'",
-  "new_evidences": ["1-2 short factual clue strings discovered this turn, or empty array []"],
-  "is_solved": false,
-  "final_score": 0
-}
-When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, and evidence honestly from 0 to 100 in 'final_score', set 'is_solved': true, and narrate the courtroom climax.`;
+1. Maintain a realistic, internally consistent, solvable murder mystery set in Kerala. Never reveal the killer prematurely unless the user proves it or submits the final courtroom verdict.
+2. Reveal forensic, postmortem, CDR, CCTV, bank, or interrogation details ONLY when the user asks for them. Keep REPLY crisp and under 120 words.
+3. Format your response strictly as plain text using these exact markers:
+TITLE: <Short case title>
+SUMMARY: <Brief crime scene, victim, and suspects (only for new case, otherwise leave blank)>
+SUSPECTS: <New suspects discovered this turn as Name (Role) separated by | or NONE>
+CLEARED: <Names of suspects proven innocent this turn separated by | or NONE>
+EVIDENCE: <1-2 short factual clues discovered this turn separated by | or NONE>
+SCORE: <0-100 integer only when evaluating FINAL COURTROOM VERDICT, otherwise 0>
+REPLY:
+<Your in-character response as S.I. Chacko addressing Iyer Sir>`;
 
     let contents = [];
     if (!isNewCase && state.chatHistory.length > 0) {
@@ -1764,7 +2213,7 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
       for (const m of recent) {
         const role = m.role === 'user' ? 'user' : 'model';
         if (contents.length === 0 && role === 'model') {
-          contents.push({ role: 'user', parts: [{ text: 'Case briefing please, Chacko.' }] });
+          contents.push({ role: 'user', parts: [{ text: isMl ? 'ചാക്കോ, കേസ് വിവരങ്ങൾ പറയൂ.' : 'Case briefing please, Chacko.' }] });
         }
         if (contents.length > 0 && contents[contents.length - 1].role === role) {
           contents[contents.length - 1].parts[0].text += "\n" + m.text;
@@ -1774,19 +2223,21 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
       }
     }
 
+    const enforcedUserPrompt = isMl
+      ? `${promptText}\n\n(നിർദ്ദേശം: TITLE, SUMMARY, SUSPECTS, EVIDENCE, REPLY എന്നിവയെല്ലാം പൂർണ്ണമായും മലയാളം ലിപിയിൽ മാത്രം എഴുതുക. ഇംഗ്ലീഷ് വാചകങ്ങൾ ഒഴിവാക്കുക.)`
+      : promptText;
+
     if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
-      contents[contents.length - 1].parts[0].text += "\n" + promptText;
+      contents[contents.length - 1].parts[0].text += "\n" + enforcedUserPrompt;
     } else {
-      contents.push({ role: 'user', parts: [{ text: promptText }] });
+      contents.push({ role: 'user', parts: [{ text: enforcedUserPrompt }] });
     }
 
     const baseModels = [
-      "gemini-3.5-flash-lite",
-      "gemini-4-hydrogen",
-      "gemini-3.8-flash",
-      "gemini-3.6-flash",
-      "gemini-flash-latest",
-      "gemini-2.5-flash-lite"
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-3-flash-preview",
+      "gemini-flash-latest"
     ];
     const modelList = state.preferredModel
       ? [state.preferredModel, ...baseModels.filter(m => m !== state.preferredModel)]
@@ -1797,52 +2248,52 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
     for (const modelName of modelList) {
       if (userCancelled) throw new Error("__CANCELLED__");
 
-      const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){modelName}:generateContent`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+      const payload = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+      };
 
-      for (const withThinking of [true, false]) {
-        const payload = {
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: buildGenConfig(modelName, withThinking)
-        };
+      try {
+        const res = await fetchWithTimeout(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': cleanKey
+          },
+          body: JSON.stringify(payload)
+        }, 45000);
 
-        try {
-          const res = await fetchWithTimeout(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': cleanKey
-            },
-            body: JSON.stringify(payload)
-          }, 60000);
+        const data = await safeReadApiJson(res, modelName);
 
-          if (!res.ok) {
-            const errBody = await res.json().catch(() => ({}));
-            const msg = `HTTP ${res.status}: ${errBody?.error?.message || res.statusText}`;
-            if (res.status === 401 || res.status === 403) {
-              throw new Error("API Key Error (" + msg + ")");
-            }
-            if (res.status === 400 && withThinking && payload.generationConfig.thinkingConfig) {
-              continue;
-            }
-            errors.push(`${modelName} -> ${msg}`);
-            break;
+        if (!res.ok) {
+          const msg = `HTTP ${res.status}: ${data?.error?.message || res.statusText}`;
+          if (res.status === 401 || res.status === 403) {
+            throw new Error("API Key Error (" + msg + ")");
           }
-
-          const data = await res.json();
-          state.preferredModel = modelName;
-          localStorage.setItem('cbi_working_model', modelName);
-          return parseResponseJson(data);
-        } catch (err) {
-          if (userCancelled) throw new Error("__CANCELLED__");
-          if (err.name === 'AbortError') {
-            errors.push(`${modelName}: Server Timeout (60s)`);
-            break;
-          }
-          if (err.message.includes("API Key Error")) throw err;
-          errors.push(`${modelName}: ${err.message}`);
-          break;
+          errors.push(`${modelName} -> ${msg}`);
+          continue;
         }
+
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const textPart = parts.find(p => p.text && !p.thought) || parts[0];
+        if (!textPart || !textPart.text) {
+          errors.push(`${modelName}: Empty text candidate`);
+          continue;
+        }
+
+        state.preferredModel = modelName;
+        localStorage.setItem('cbi_working_model', modelName);
+        return parseTaggedText(textPart.text);
+      } catch (err) {
+        if (userCancelled) throw new Error("__CANCELLED__");
+        if (err.name === 'AbortError') {
+          errors.push(`${modelName}: Timeout (45s)`);
+          continue;
+        }
+        if (err.message.includes("API Key Error")) throw err;
+        errors.push(`${modelName}: ${err.message}`);
       }
     }
     throw new Error(errors.join(" | ") || "സെർവറുമായി ബന്ധപ്പെടാനായില്ല.");
@@ -1856,11 +2307,13 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
 
     setWorking(true, 'new_case');
     try {
-      const prompt = `Generate a brand new, original ${state.difficulty} level murder mystery case in Kerala for CBI Chief Sethurama Iyer. Keep the introduction crisp: crime scene, victim, and list of suspects.`;
+      const prompt = state.lang === 'ml'
+        ? `സേതുരാമയ്യർക്ക് അന്വേഷിക്കാനായി കേരളത്തിൽ നടന്ന ഒരു പുതിയ ${state.difficulty} ലെവൽ കൊലപാതക കേസ് തയ്യാറാക്കുക. ക്രൈം സീൻ, മരിച്ചയാൾ, സംശയിക്കുന്നവരുടെ പട്ടിക (SUSPECTS ടാഗിലും) എന്നിവ വ്യക്തമാക്കുക.`
+        : `Generate a brand new, original ${state.difficulty} level murder mystery case in Kerala for CBI Chief Sethurama Iyer. Keep the introduction crisp: crime scene, victim, and list of suspects (also in SUSPECTS tag).`;
       const res = await callInvestigationServer(prompt, true);
 
       state.caseData = {
-        title: res.case_title || "പുതിയ CBI കേസ്",
+        title: res.case_title || (state.lang === 'ml' ? "പുതിയ CBI കേസ്" : "New CBI Case"),
         summary: res.case_summary || res.chacko_reply,
         diff: state.difficulty
       };
@@ -1868,6 +2321,7 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
         { role: 'user', text: state.lang === 'ml' ? `പുതിയ ${state.difficulty} കേസ് ഫയൽ വിവരങ്ങൾ പറയൂ ചാക്കോ.` : `Brief me on the new ${state.difficulty} case, Chacko.` },
         { role: 'model', text: res.chacko_reply }
       ];
+      state.suspects = (res.new_suspects || []).map(s => ({ name: s.name, role: s.role, status: 'suspect' }));
       state.evidences = Array.isArray(res.new_evidences) ? res.new_evidences : [];
 
       saveLocalState();
@@ -1892,7 +2346,7 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
     const text = input.value.trim();
     if (!text) return;
     if (!state.caseData) {
-      showToast(state.lang === 'ml' ? "ആദ്യം 'കേസ് ഫയൽ' ടാബിൽ ഒരു കേസ് തുടങ്ങുക!" : "Start a case in Case File tab first!", "error");
+      showToast(state.lang === 'ml' ? "ആദ്യം 'കേസ്' ടാബിൽ ഒരു കേസ് തുടങ്ങുക!" : "Start a case in Case tab first!", "error");
       switchTab('case');
       return;
     }
@@ -1907,6 +2361,10 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
       state.chatHistory.push({ role: 'user', text });
       state.chatHistory.push({ role: 'model', text: res.chacko_reply });
       appendMessage('model', res.chacko_reply);
+
+      if ((res.new_suspects && res.new_suspects.length > 0) || (res.cleared_names && res.cleared_names.length > 0)) {
+        mergeSuspects(res.new_suspects, res.cleared_names);
+      }
 
       if (Array.isArray(res.new_evidences) && res.new_evidences.length > 0) {
         state.evidences.push(...res.new_evidences);
@@ -1939,11 +2397,13 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
 
     closeModal('verdict-modal');
     switchTab('chat');
-    appendMessage('user', "⚖️ FINAL VERDICT:\n" + accusation);
+    appendMessage('user', "⚖️ അന്തിമ വിധി (FINAL VERDICT):\n" + accusation);
     setWorking(true, 'verdict');
 
     try {
-      const promptText = `FINAL COURTROOM VERDICT BY SETHURAMA IYER: "${accusation}". Evaluate if the user caught the real culprit with proper evidence, describe the dramatic courtroom climax, and assign an honest score out of 100 in 'final_score'.`;
+      const promptText = state.lang === 'ml'
+        ? `സേതുരാമയ്യരുടെ അന്തിമ കോടതി വാദം: "${accusation}". യൂസർ ശരിയായ കൊലയാളിയെയും തെളിവുകളെയും കണ്ടെത്തിയോ എന്ന് വിലയിരുത്തുക, കോടതിയിലെ ക്ലൈമാക്സ് REPLY-ൽ മലയാളത്തിൽ വിവരിക്കുക, കൂടാതെ 100-ൽ എത്ര മാർക്ക് ഉണ്ടെന്ന് SCORE-ൽ നൽകുക.`
+        : `FINAL COURTROOM VERDICT BY SETHURAMA IYER: "${accusation}". Evaluate if the user caught the real culprit with proper evidence, describe the dramatic courtroom climax in REPLY, and assign an honest score out of 100 in SCORE.`;
       const res = await callInvestigationServer(promptText, false);
 
       const score = Number(res.final_score) || 0;
@@ -1983,6 +2443,7 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
   function saveLocalState() {
     localStorage.setItem('cbi_current_case', JSON.stringify(state.caseData));
     localStorage.setItem('cbi_chat_history', JSON.stringify(state.chatHistory));
+    localStorage.setItem('cbi_suspects', JSON.stringify(state.suspects));
     localStorage.setItem('cbi_evidences', JSON.stringify(state.evidences));
   }
 
@@ -2002,6 +2463,7 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
       chatBox.innerHTML = '';
       state.chatHistory.forEach(m => appendMessage(m.role, m.text));
     }
+    renderSuspects();
     renderEvidences();
   }
 
@@ -2145,25 +2607,10 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
     }
   };
 
-  function speakText(text, force = false) {
-    if ((!state.ttsEnabled && !force) || !('speechSynthesis' in window) || !text) return;
-    window.speechSynthesis.cancel();
-    const cleanText = String(text).replace(/[*#_🏆⚖️📁]/g, '').substring(0, 380);
-    const utter = new SpeechSynthesisUtterance(cleanText);
-    utter.lang = state.lang === 'ml' ? 'ml-IN' : 'en-IN';
-    utter.pitch = 1.05;
-    utter.rate = 1.02;
-
-    const ring = document.getElementById('chacko-ring');
-    utter.onstart = () => ring.classList.add('speaking');
-    utter.onend = () => ring.classList.remove('speaking');
-    utter.onerror = () => ring.classList.remove('speaking');
-    window.speechSynthesis.speak(utter);
-  }
-
   // --- MODALS & SETTINGS ---
   window.openTutorial = () => document.getElementById('tutorial-modal').classList.add('show');
   window.openSettings = () => {
+    loadSystemVoices();
     document.getElementById('setting-api-key').value = state.apiKey;
     document.getElementById('settings-modal').classList.add('show');
   };
@@ -2182,9 +2629,11 @@ When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, an
   window.clearCurrentCase = () => {
     state.caseData = null;
     state.chatHistory = [];
+    state.suspects = [];
     state.evidences = [];
     localStorage.removeItem('cbi_current_case');
     localStorage.removeItem('cbi_chat_history');
+    localStorage.removeItem('cbi_suspects');
     localStorage.removeItem('cbi_evidences');
     document.getElementById('chat-messages').innerHTML = `
       <div class="empty-chat" id="empty-chat-msg">
