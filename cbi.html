@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>CBI Case Files — Sethurama Iyer Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #070a10;
+    --bg-surface: #0f1522;
+    --bg-card: rgba(20, 27, 42, 0.9);
+    --bg-input: #172033;
+    --gold: #f59e0b;
+    --gold-light: #fcd34d;
+    --gold-glow: rgba(245, 158, 11, 0.22);
+    --cyan: #38bdf8;
+    --emerald: #10b981;
+    --crimson: #ef4444;
+    --text-main: #f8fafc;
+    --text-sub: #94a3b8;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-gold: rgba(245, 158, 11, 0.45);
+    --radius: 14px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Outfit', 'Noto Sans Malayalam', sans-serif;
+    background-color: var(--bg-deep);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(245, 158, 11, 0.10), transparent 35%),
+      radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.08), transparent 38%);
+    color: var(--text-main);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: max(env(safe-area-inset-top), 5mm);
+  }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 10px; }
+
+  header {
+    background: rgba(11, 16, 27, 0.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .cbi-shield {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    color: #0b0e14;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 1.2px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .brand-text h1 {
+    font-size: 15px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #fef08a, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.15;
+  }
+  .brand-text span {
+    font-size: 10px;
+    color: var(--text-sub);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .header-actions { display: flex; gap: 6px; align-items: center; }
+  .icon-btn {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    height: 34px;
+    min-width: 34px;
+    padding: 0 9px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn.gold { border-color: var(--border-gold); color: var(--gold-light); }
+
+  .hud-bar {
+    background: linear-gradient(180deg, rgba(18, 25, 40, 0.95) 0%, rgba(12, 17, 29, 0.95) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .avatar-ring {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, var(--gold), #b45309);
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+  }
+  .avatar-ring.working {
+    background: linear-gradient(135deg, var(--cyan), #2563eb);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.5);
+    animation: ringPulse 1.2s infinite;
+  }
+  .avatar-ring.speaking {
+    background: linear-gradient(135deg, var(--emerald), #059669);
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.55);
+  }
+  @keyframes ringPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  .avatar-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #162033;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  @keyframes talk {
+    0%, 100% { ry: 1.5; }
+    50% { ry: 4.8; }
+  }
+  .speaking #chacko-mouth { animation: talk 0.22s infinite; }
+
+  .hud-info { flex: 1; min-width: 0; }
+  .hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .chacko-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gold-light);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+  }
+  .working-dot { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+
+  .officer-pill {
+    font-size: 10px;
+    font-weight: 600;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--gold-light);
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chacko-status {
+    font-size: 11px;
+    color: var(--text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  nav.tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: rgba(11, 16, 27, 0.9);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 8px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    padding: 7px 4px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--text-sub);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .tab-btn .tab-ico { font-size: 15px; line-height: 1; }
+  .tab-btn.active {
+    color: var(--gold-light);
+    background: var(--gold-glow);
+    border-color: var(--border-gold);
+  }
+  .ev-badge {
+    position: absolute;
+    top: 3px;
+    right: 8px;
+    background: var(--gold);
+    color: #000;
+    font-size: 9px;
+    font-weight: 800;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  main {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .tab-pane {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    padding: 14px;
+    gap: 12px;
+  }
+  .tab-pane.active { display: flex; }
+  #pane-chat { padding: 0; overflow: hidden; }
+
+  .card {
+    background: var(--bg-card);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .card h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold-light);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card p { font-size: 13px; line-height: 1.65; color: #e2e8f0; }
+
+  .dossier-card {
+    border: 1px solid var(--border-gold);
+    background: linear-gradient(160deg, rgba(24, 32, 48, 0.95), rgba(14, 19, 31, 0.98));
+  }
+  .dossier-stamp {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: var(--crimson);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.12);
+    padding: 2px 7px;
+    border-radius: 5px;
+    text-transform: uppercase;
+  }
+
+  .error-box {
+    display: none;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: #fecaca;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .error-box.show { display: block; }
+  .error-box strong { color: #fca5a5; display: block; margin-bottom: 4px; }
+
+  .diff-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin: 12px 0 14px;
+  }
+  .diff-card {
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
+    padding: 12px 6px;
+    border-radius: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .diff-card:active { transform: scale(0.96); }
+  .diff-card.selected {
+    border-color: var(--gold);
+    background: var(--gold-glow);
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.18);
+  }
+  .diff-stars { font-size: 12px; margin-bottom: 4px; letter-spacing: 2px; }
+  .diff-name { font-size: 13px; font-weight: 800; color: var(--text-main); }
+  .diff-card.selected .diff-name { color: var(--gold-light); }
+  .diff-card small { font-size: 10px; color: var(--text-sub); display: block; margin-top: 3px; line-height: 1.3; }
+
+  .btn {
+    width: 100%;
+    padding: 11px 16px;
+    background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+    color: #0b0e14;
+    border: none;
+    border-radius: 11px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.28);
+    transition: all 0.2s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; filter: grayscale(0.3); }
+  .btn-secondary {
+    background: var(--bg-input);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  .btn-info {
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    box-shadow: none;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3);
+  }
+  .btn-sm { padding: 8px 12px; font-size: 12px; margin-top: 8px; }
+
+  input, textarea {
+    width: 100%;
+    padding: 11px 13px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-main);
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 10px;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+  }
+  textarea { resize: vertical; min-height: 95px; line-height: 1.5; }
+
+  .chat-box {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .empty-chat {
+    margin: auto;
+    text-align: center;
+    max-width: 280px;
+    color: var(--text-sub);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .empty-chat .big-ico { font-size: 40px; margin-bottom: 8px; display: block; }
+
+  .msg {
+    max-width: 88%;
+    padding: 11px 14px;
+    border-radius: 15px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    word-wrap: break-word;
+    animation: fadeUp 0.22s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.ai {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+  }
+  .msg.user {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.14));
+    border: 1px solid var(--border-gold);
+    color: #fff;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.error {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+  }
+  .msg-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+  }
+  .msg-sender {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--gold-light);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .replay-btn {
+    background: rgba(255,255,255,0.06);
+    border: none;
+    color: var(--text-sub);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .quick-bar {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 8px 12px 4px;
+    background: rgba(11, 16, 27, 0.92);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .quick-bar::-webkit-scrollbar { display: none; }
+  .chip {
+    white-space: nowrap;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip:active { border-color: var(--gold); color: var(--gold-light); background: var(--gold-glow); }
+
+  .chat-footer {
+    background: rgba(11, 16, 27, 0.96);
+    padding: 8px 10px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .chat-footer input {
+    margin-bottom: 0;
+    flex: 1;
+    border-radius: 22px;
+    padding: 10px 15px;
+  }
+  .mic-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border-gold);
+    color: var(--gold-light);
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .mic-btn.recording {
+    background: var(--crimson);
+    color: #fff;
+    border-color: var(--crimson);
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.6);
+    animation: ringPulse 0.9s infinite;
+  }
+  .send-btn {
+    height: 42px;
+    padding: 0 16px;
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    color: #0b0e14;
+    border: none;
+    border-radius: 22px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  .send-btn:disabled { opacity: 0.5; }
+
+  .evidence-item {
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), rgba(23, 32, 51, 0.9));
+    border: 1px solid var(--border);
+    border-left: 3.5px solid var(--gold);
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .ev-num {
+    background: var(--gold-glow);
+    color: var(--gold-light);
+    border: 1px solid var(--border-gold);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  .lb-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    margin-bottom: 8px;
+  }
+  .lb-row.top-1 { border-color: rgba(250, 204, 21, 0.6); background: rgba(250, 204, 21, 0.08); }
+  .lb-row.top-2 { border-color: rgba(203, 213, 225, 0.45); }
+  .lb-row.top-3 { border-color: rgba(217, 119, 6, 0.5); }
+  .lb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .lb-rank { font-size: 15px; font-weight: 800; width: 28px; text-align: center; color: var(--gold-light); }
+  .lb-name { font-size: 13.5px; font-weight: 700; color: var(--text-main); }
+  .lb-meta { font-size: 11px; color: var(--text-sub); }
+  .lb-score {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--gold-light);
+    background: var(--gold-glow);
+    padding: 4px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 6, 12, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal-box {
+    background: #111827;
+    border: 1px solid var(--border-gold);
+    border-radius: 18px;
+    padding: 20px;
+    width: 100%;
+    max-width: 410px;
+    max-height: 86vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  }
+  .modal-box h2 {
+    font-size: 17px;
+    color: var(--gold-light);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .link-text {
+    color: var(--gold-light);
+    font-size: 12.5px;
+    cursor: pointer;
+    text-align: center;
+    display: block;
+    margin-top: 12px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .diag-box {
+    background: #070b14;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 10px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #cbd5e1;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+  }
+  .diag-box.show { display: block; }
+
+  .loader-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 14, 0.78);
+    backdrop-filter: blur(7px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 150;
+  }
+  .loader-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+
+  .loader-card {
+    width: 100%;
+    max-width: 320px;
+    background: linear-gradient(165deg, #161f33 0%, #0d1322 100%);
+    border: 1.5px solid var(--border-gold);
+    border-radius: 20px;
+    padding: 24px 20px 18px;
+    text-align: center;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75), 0 0 30px rgba(245, 158, 11, 0.16);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .radar-wrap {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .radar-spinner {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid rgba(56, 189, 248, 0.16);
+    border-top-color: var(--gold);
+    border-right-color: var(--cyan);
+    animation: spin 1s linear infinite;
+  }
+  .radar-spinner-inner {
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    border: 2px dashed rgba(245, 158, 11, 0.35);
+    animation: spinReverse 3.2s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes spinReverse { to { transform: rotate(-360deg); } }
+
+  .loader-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #172236;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .loader-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold-light);
+    line-height: 1.35;
+  }
+  .loader-sub {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.45;
+  }
+  .loader-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .meta-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .timer-pill {
+    color: var(--gold-light);
+    background: var(--gold-glow);
+    border-color: var(--border-gold);
+  }
+  .loader-cancel-btn {
+    margin-top: 4px;
+    padding: 8px 18px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  #toast-container {
+    position: fixed;
+    top: calc(max(env(safe-area-inset-top), 5mm) + 58px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 90%;
+    max-width: 360px;
+    pointer-events: none;
+  }
+  .toast {
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid var(--border-gold);
+    color: var(--text-main);
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    animation: fadeUp 0.25s ease;
+  }
+  .toast.error { border-color: var(--crimson); color: #fecaca; }
+  .toast.success { border-color: var(--emerald); color: #a7f3d0; }
+
+  .score-banner {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(16, 185, 129, 0.14));
+    border: 1px solid var(--gold);
+    text-align: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--gold-light);
+  }
+
+  .brand-footer {
+    background: rgba(7, 10, 16, 0.96);
+    border-top: 1px solid rgba(148, 163, 184, 0.09);
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: rgba(148, 163, 184, 0.55);
+    padding: 4px 10px max(env(safe-area-inset-bottom), 4px);
+    flex-shrink: 0;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- S.I. CHACKO LIVE INVESTIGATION POPUP -->
+<div class="loader-overlay" id="chacko-loader">
+  <div class="loader-card">
+    <div class="radar-wrap">
+      <div class="radar-spinner"></div>
+      <div class="radar-spinner-inner"></div>
+      <div class="loader-avatar">
+        <svg viewBox="0 0 100 100" width="56" height="56" aria-hidden="true">
+          <path d="M18 33 Q50 13 82 33 L76 41 L24 41 Z" fill="#1e3a8a"/>
+          <rect x="22" y="38" width="56" height="5.5" rx="2" fill="#f59e0b"/>
+          <circle cx="50" cy="27" r="4.5" fill="#fcd34d"/>
+          <path d="M27 43 Q27 83 50 86 Q73 83 73 43 Z" fill="#eab676"/>
+          <circle cx="40" cy="55" r="3" fill="#0f172a"/>
+          <circle cx="60" cy="55" r="3" fill="#0f172a"/>
+          <path d="M34 49 Q40 46 46 49" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <path d="M54 49 Q60 46 66 49" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <path d="M50 55 L47 64 L53 64" stroke="#b97a3d" stroke-width="2" stroke-linecap="round" fill="none"/>
+          <path d="M34 70 Q50 62 66 70 Q60 75 50 71 Q40 75 34 70 Z" fill="#0f172a"/>
+          <ellipse cx="50" cy="77" rx="5" ry="2.2" fill="#7f1d1d"/>
+        </svg>
+      </div>
+    </div>
+    <div class="loader-title" id="loader-title">S.I. ചാക്കോ അന്വേഷിക്കുന്നു...</div>
+    <div class="loader-sub" id="loader-sub">കേസ് ഫയലുകളും തെളിവുകളും പരിശോധിക്കുന്നു...</div>
+    <div class="loader-meta">
+      <span class="meta-pill" id="loader-badge">📡 CBI HQ LIVE</span>
+      <span class="meta-pill timer-pill" id="loader-timer">⏱️ 0s</span>
+    </div>
+    <button class="loader-cancel-btn" onclick="cancelActiveRequest()" id="loader-cancel-btn">✖ റദ്ദാക്കുക (Cancel)</button>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <div class="cbi-shield">🕵️ CBI</div>
+    <div class="brand-text">
+      <h1 id="ui-app-title">സേതുരാമയ്യർ CBI</h1>
+      <span id="ui-app-sub">CASE FILES • KERALA UNIT</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn gold" id="btn-voice-toggle" onclick="toggleTTS()" title="Voice On/Off">🔊</button>
+    <button class="icon-btn" onclick="toggleLang()" id="btn-lang">EN</button>
+    <button class="icon-btn" onclick="openTutorial()" title="How to Play">?</button>
+    <button class="icon-btn" onclick="openSettings()" title="Settings">⚙️</button>
+  </div>
+</header>
+
+<div class="hud-bar">
+  <div class="avatar-ring" id="chacko-ring">
+    <div class="avatar-inner">
+      <svg viewBox="0 0 100 100" width="42" height="42" aria-label="S.I. Chacko">
+        <path d="M18 33 Q50 13 82 33 L76 41 L24 41 Z" fill="#1e3a8a"/>
+        <rect x="22" y="38" width="56" height="5.5" rx="2" fill="#f59e0b"/>
+        <circle cx="50" cy="27" r="4.5" fill="#fcd34d"/>
+        <path d="M27 43 Q27 83 50 86 Q73 83 73 43 Z" fill="#eab676"/>
+        <circle cx="26" cy="58" r="4" fill="#d99f5c"/>
+        <circle cx="74" cy="58" r="4" fill="#d99f5c"/>
+        <circle cx="40" cy="55" r="3" fill="#0f172a"/>
+        <circle cx="60" cy="55" r="3" fill="#0f172a"/>
+        <circle cx="41" cy="54" r="1" fill="#fff"/>
+        <circle cx="61" cy="54" r="1" fill="#fff"/>
+        <path d="M34 49 Q40 46 46 49" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        <path d="M54 49 Q60 46 66 49" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        <path d="M50 55 L47 64 L53 64" stroke="#b97a3d" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <path d="M34 70 Q50 62 66 70 Q60 75 50 71 Q40 75 34 70 Z" fill="#0f172a"/>
+        <ellipse id="chacko-mouth" cx="50" cy="77" rx="5.5" ry="1.5" fill="#7f1d1d"/>
+      </svg>
+    </div>
+  </div>
+  <div class="hud-info">
+    <div class="hud-top">
+      <div class="chacko-title">
+        <span class="status-dot" id="chacko-dot"></span>
+        <span id="ui-chacko-name">S.I. ചാക്കോ</span>
+      </div>
+      <span class="officer-pill" id="ui-user-badge">Guest Officer</span>
+    </div>
+    <div class="chacko-status" id="chacko-status-text">അയ്യർ സാറിന്റെ നിർദ്ദേശത്തിനായി കാത്തിരിക്കുന്നു...</div>
+  </div>
+</div>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="switchTab('case')" id="tab-case">
+    <span class="tab-ico">📁</span>
+    <span id="lbl-tab-case">കേസ് ഫയൽ</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('chat')" id="tab-chat">
+    <span class="tab-ico">🔍</span>
+    <span id="lbl-tab-chat">അന്വേഷണം</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('evidence')" id="tab-evidence">
+    <span class="tab-ico">🗂️</span>
+    <span id="lbl-tab-ev">തെളിവുകൾ</span>
+    <span class="ev-badge" id="ev-count">0</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('board')" id="tab-board">
+    <span class="tab-ico">🏆</span>
+    <span id="lbl-tab-board">സ്കോർബോർഡ്</span>
+  </button>
+</nav>
+
+<main>
+  <!-- TAB 1: CASE FILE -->
+  <div class="tab-pane active" id="pane-case">
+    <div class="card">
+      <h2 id="ui-new-case-title">📁 പുതിയ കേസ് തിരഞ്ഞെടുക്കുക</h2>
+      <p id="ui-new-case-desc" style="font-size:12.5px; color:var(--text-sub); margin-top:4px;">
+        അന്വേഷണത്തിന്റെ കാഠിന്യം തിരഞ്ഞെടുത്ത് പുതിയ കൊലപാതക കേസ് ഫയൽ തുറക്കുക:
+      </p>
+      <div class="diff-grid">
+        <div class="diff-card selected" onclick="selectDiff('Easy', this)">
+          <div class="diff-stars">⭐</div>
+          <div class="diff-name">EASY</div>
+          <small id="ui-diff-easy">3 പ്രതികൾ • സൂചനകൾ</small>
+        </div>
+        <div class="diff-card" onclick="selectDiff('Medium', this)">
+          <div class="diff-stars">⭐⭐</div>
+          <div class="diff-name">MEDIUM</div>
+          <small id="ui-diff-med">4 പ്രതികൾ • ട്വിസ്റ്റുകൾ</small>
+        </div>
+        <div class="diff-card" onclick="selectDiff('Tough', this)">
+          <div class="diff-stars">⭐⭐⭐</div>
+          <div class="diff-name">TOUGH</div>
+          <small id="ui-diff-tough">സങ്കീർണ്ണം • സൂചനയില്ല</small>
+        </div>
+      </div>
+      <button class="btn" onclick="startNewCase()" id="btn-start-case">⚡ പുതിയ കേസ് തുടങ്ങുക</button>
+
+      <div class="error-box" id="case-error-box">
+        <strong>⚠️ കണക്ഷൻ പിശക് (Connection Error)</strong>
+        <div id="case-error-text"></div>
+        <button class="btn btn-info btn-sm" onclick="openSettingsAndTest()">🔍 API കണക്ഷൻ പരിശോധിക്കുക (Test API)</button>
+      </div>
+    </div>
+
+    <div class="card dossier-card" id="current-case-card" style="display:none;">
+      <div class="card-header">
+        <h2 id="case-title-display" style="margin:0;">കേസ് വിവരങ്ങൾ</h2>
+        <span id="case-diff-badge" class="dossier-stamp">EASY</span>
+      </div>
+      <p id="case-summary-display" style="white-space:pre-line;"></p>
+      <button class="btn" style="margin-top:14px;" onclick="switchTab('chat')" id="btn-go-chat">അന്വേഷണ മുറിയിലേക്ക് കടക്കുക →</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: INVESTIGATION CHAT -->
+  <div class="tab-pane" id="pane-chat">
+    <div class="chat-box" id="chat-messages">
+      <div class="empty-chat" id="empty-chat-msg">
+        <span class="big-ico">🕵️‍♂️</span>
+        <span id="ui-empty-chat">ആദ്യം 'കേസ് ഫയൽ' ടാബിൽ നിന്ന് ഒരു പുതിയ കേസ് തുടങ്ങുക. ചാക്കോ വിവരങ്ങളുമായി തയ്യാറാണ്!</span>
+      </div>
+    </div>
+
+    <div class="quick-bar" id="quick-bar"></div>
+
+    <div class="chat-footer">
+      <button class="mic-btn" id="mic-btn" onclick="toggleVoiceInput()" title="Speak">🎤</button>
+      <input type="text" id="chat-input" placeholder="ചാക്കോയോട് നിർദ്ദേശം പറയുക..." onkeydown="if(event.key==='Enter') sendMessage()">
+      <button class="send-btn" onclick="sendMessage()" id="btn-send">അയക്കുക</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: EVIDENCE LOCKER -->
+  <div class="tab-pane" id="pane-evidence">
+    <div class="card" style="flex:1; overflow-y:auto;">
+      <div class="card-header">
+        <h2 id="ui-ev-title">🗂️ ശേഖരിച്ച തെളിവുകൾ</h2>
+        <span class="dossier-stamp" style="color:var(--gold-light); border-color:var(--border-gold); background:var(--gold-glow);">CONFIDENTIAL</span>
+      </div>
+      <div id="evidence-list" style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
+        <p style="color:var(--text-sub); font-size:13px;">ഇതുവരെ തെളിവുകളൊന്നും ശേഖരിച്ചിട്ടില്ല.</p>
+      </div>
+    </div>
+    <button class="btn btn-danger" onclick="openVerdictModal()" id="btn-verdict">⚖️ കേസ് അവസാനിപ്പിക്കുക & കോടതിയിൽ ഹാജരാക്കുക</button>
+  </div>
+
+  <!-- TAB 4: LEADERBOARD -->
+  <div class="tab-pane" id="pane-board">
+    <div class="card" style="flex:1; overflow-y:auto;">
+      <div class="card-header">
+        <h2 id="ui-lb-title">🏆 മികച്ച CBI ഓഫീസർമാർ</h2>
+        <button class="icon-btn" onclick="loadLeaderboard()">🔄</button>
+      </div>
+      <div id="leaderboard-list">
+        <p style="color:var(--text-sub); font-size:13px;">ലോഡ് ചെയ്യുന്നു...</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="brand-footer">VT Soft 2026</footer>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal-box">
+    <h2 id="auth-title">🕵️ CBI ഓഫീസർ ലോഗിൻ</h2>
+    <div id="login-form">
+      <input type="tel" id="login-phone" placeholder="ഫോൺ നമ്പർ (Phone Number)">
+      <input type="password" id="login-pass" placeholder="പാസ്‌വേർഡ് (Password)">
+      <button class="btn" onclick="handleLogin()">ലോഗിൻ ചെയ്യുക</button>
+      <span class="link-text" onclick="showPasswordHint()">പാസ്‌വേർഡ് മറന്നോ? (Show Hint)</span>
+      <span class="link-text" onclick="toggleAuthMode('register')">പുതിയ അക്കൗണ്ട് തുടങ്ങുക (Register)</span>
+    </div>
+
+    <div id="register-form" style="display:none;">
+      <input type="text" id="reg-name" placeholder="നിങ്ങളുടെ പേര് (സ്കോർബോർഡിൽ കാണിക്കാൻ)">
+      <input type="tel" id="reg-phone" placeholder="ഫോൺ നമ്പർ (Login ID)">
+      <input type="password" id="reg-pass" placeholder="പുതിയ പാസ്‌വേർഡ്">
+      <input type="text" id="reg-hint" placeholder="പാസ്‌വേർഡ് ഹിന്റ് (ഉദാ: എന്റെ ആദ്യ വണ്ടി)">
+      <button class="btn" onclick="handleRegister()">രജിസ്റ്റർ ചെയ്യുക</button>
+      <span class="link-text" onclick="toggleAuthMode('login')">തിരികെ ലോഗിനിലേക്ക്</span>
+    </div>
+  </div>
+</div>
+
+<!-- VERDICT MODAL -->
+<div class="modal-overlay" id="verdict-modal">
+  <div class="modal-box">
+    <h2 id="ui-verdict-modal-title">⚖️ കോടതിയിൽ വാദം അവതരിപ്പിക്കുക</h2>
+    <p id="ui-verdict-modal-desc" style="font-size:12.5px; color:var(--text-sub); margin-bottom:12px;">
+      ആരാണ് യഥാർത്ഥ കൊലയാളി? എന്ത് തെളിവുകളുടെ അടിസ്ഥാനത്തിലാണ് നിങ്ങൾ പ്രതിയെ കണ്ടെത്തിയത് എന്ന് വ്യക്തമായി എഴുതുക:
+    </p>
+    <textarea id="verdict-input" placeholder="ഉദാ: പ്രതി രാഹുൽ ആണ്. രാത്രി 9 മണിക്ക് കോൾ ലിസ്റ്റും സിസിടിവി ദൃശ്യങ്ങളും..."></textarea>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-secondary" onclick="closeModal('verdict-modal')" id="ui-btn-cancel">റദ്ദാക്കുക</button>
+      <button class="btn btn-danger" onclick="submitFinalVerdict()" id="ui-btn-submit-verdict">വിധി സമർപ്പിക്കുക</button>
+    </div>
+  </div>
+</div>
+
+<!-- TUTORIAL MODAL -->
+<div class="modal-overlay" id="tutorial-modal">
+  <div class="modal-box">
+    <h2 id="tut-title">📘 എങ്ങനെ കളിക്കാം?</h2>
+    <div id="tut-content" style="font-size:13px; line-height:1.75; color:#e2e8f0; display:flex; flex-direction:column; gap:8px;"></div>
+    <button class="btn" style="margin-top:16px;" onclick="closeModal('tutorial-modal')" id="tut-ok-btn">മനസ്സിലായി, അന്വേഷണം തുടങ്ങാം!</button>
+  </div>
+</div>
+
+<!-- SETTINGS & API DIAGNOSTICS MODAL -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal-box">
+    <h2>⚙️ Settings & Diagnostics</h2>
+    <p style="font-size:12px; color:var(--text-sub); margin-bottom:8px;">
+      API Key (Firebase-ൽ നിന്ന് ഓട്ടോമാറ്റിക്കായി സിങ്ക് ആകും, ആവശ്യമെങ്കിൽ ഇവിടെ മാറ്റാം):
+    </p>
+    <input type="password" id="setting-api-key" placeholder="AIzaSy...">
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button class="btn" onclick="saveSettings()" style="flex:1;">Save Key</button>
+      <button class="btn btn-secondary" onclick="reloadKeyFromFirebase()" style="flex:1; font-size:12px;">☁️ Sync Firebase</button>
+    </div>
+
+    <button class="btn btn-info" onclick="runApiDiagnostics()" id="btn-test-api">🔍 Test API Connection</button>
+    <div class="diag-box" id="diag-output"></div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+    <button class="btn btn-secondary" onclick="clearCurrentCase()" style="margin-bottom:8px;">🗑️ Clear Current Case Data</button>
+    <button class="btn btn-secondary" onclick="logoutUser()" style="margin-bottom:8px; color:#fca5a5;">🚪 Logout Account</button>
+    <button class="btn btn-secondary" onclick="closeModal('settings-modal')">Close</button>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCAm8GPKNQ0vISkGrO_7vWQhqXVShfz0h8",
+    authDomain: "vtsoftbank.firebaseapp.com",
+    projectId: "vtsoftbank",
+    storageBucket: "vtsoftbank.firebasestorage.app",
+    messagingSenderId: "712054639914",
+    appId: "1:712054639914:web:c23ac59056ee4161f1a253",
+    measurementId: "G-GQWERRKWZD"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  function loadLS(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+
+  let state = {
+    lang: localStorage.getItem('cbi_lang') || 'ml',
+    ttsEnabled: localStorage.getItem('cbi_tts') !== 'false',
+    user: loadLS('cbi_user', null),
+    apiKey: localStorage.getItem('cbi_gemini_key') || '',
+    preferredModel: localStorage.getItem('cbi_working_model') || '',
+    difficulty: 'Easy',
+    caseData: loadLS('cbi_current_case', null),
+    chatHistory: loadLS('cbi_chat_history', []),
+    evidences: loadLS('cbi_evidences', []),
+    isBusy: false
+  };
+
+  let activeAbortController = null;
+  let userCancelled = false;
+  let loaderTimerId = null;
+  let loaderSubId = null;
+  let elapsedSec = 0;
+
+  function showToast(msg, type = 'info') {
+    const box = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+
+  function formatMessageText(text) {
+    const escaped = String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    return escaped
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+  }
+
+  const i18n = {
+    ml: {
+      title: "സേതുരാമയ്യർ CBI",
+      sub: "CASE FILES • KERALA UNIT",
+      langBtn: "EN",
+      chacko: "S.I. ചാക്കോ",
+      statusIdle: "അയ്യർ സാറിന്റെ നിർദ്ദേശത്തിനായി കാത്തിരിക്കുന്നു...",
+      statusWork: "ചാക്കോ അന്വേഷണം നടത്തുന്നു...",
+      tabCase: "കേസ് ഫയൽ",
+      tabChat: "അന്വേഷണം",
+      tabEv: "തെളിവുകൾ",
+      tabBoard: "സ്കോർബോർഡ്",
+      newCaseTitle: "📁 പുതിയ കേസ് തിരഞ്ഞെടുക്കുക",
+      newCaseDesc: "അന്വേഷണത്തിന്റെ കാഠിന്യം തിരഞ്ഞെടുത്ത് പുതിയ കൊലപാതക കേസ് ഫയൽ തുറക്കുക:",
+      diffEasy: "3 പ്രതികൾ • സൂചനകൾ",
+      diffMed: "4 പ്രതികൾ • ട്വിസ്റ്റുകൾ",
+      diffTough: "സങ്കീർണ്ണം • സൂചനയില്ല",
+      startBtn: "⚡ പുതിയ കേസ് തുടങ്ങുക",
+      goChatBtn: "അന്വേഷണ മുറിയിലേക്ക് കടക്കുക →",
+      emptyChat: "ആദ്യം 'കേസ് ഫയൽ' ടാബിൽ നിന്ന് ഒരു പുതിയ കേസ് തുടങ്ങുക. ചാക്കോ വിവരങ്ങളുമായി തയ്യാറാണ്!",
+      placeholder: "ചാക്കോയോട് നിർദ്ദേശം പറയുക...",
+      sendBtn: "അയക്കുക",
+      evTitle: "🗂️ ശേഖരിച്ച തെളിവുകൾ",
+      evEmpty: "ഇതുവരെ തെളിവുകളൊന്നും ശേഖരിച്ചിട്ടില്ല.",
+      verdictBtn: "⚖️ കേസ് അവസാനിപ്പിക്കുക & കോടതിയിൽ ഹാജരാക്കുക",
+      lbTitle: "🏆 മികച്ച CBI ഓഫീസർമാർ",
+      verdictTitle: "⚖️ കോടതിയിൽ വാദം അവതരിപ്പിക്കുക",
+      verdictDesc: "ആരാണ് യഥാർത്ഥ കൊലയാളി? എന്ത് തെളിവുകളുടെ അടിസ്ഥാനത്തിലാണ് നിങ്ങൾ പ്രതിയെ കണ്ടെത്തിയത് എന്ന് വ്യക്തമായി എഴുതുക:",
+      verdictPlaceholder: "പ്രതിയുടെ പേരും, കൊലപാതകം നടന്ന രീതിയും, പ്രധാന തെളിവുകളും എഴുതുക...",
+      cancelBtn: "റദ്ദാക്കുക",
+      submitVerdictBtn: "വിധി സമർപ്പിക്കുക",
+      loaderCancel: "✖ റദ്ദാക്കുക (Cancel)",
+      loaderBadge: "📡 CBI HQ LIVE",
+      loaderTitles: {
+        new_case: "📁 ചാക്കോ പുതിയ കേസ് ഫയൽ തയ്യാറാക്കുന്നു...",
+        investigate: "🔍 S.I. ചാക്കോ അന്വേഷണം നടത്തുന്നു...",
+        verdict: "⚖️ കോടതിയിൽ വാദം അവതരിപ്പിക്കുന്നു..."
+      },
+      loaderSubs: {
+        new_case: [
+          "ക്രൈം സീൻ വിവരങ്ങൾ ശേഖരിക്കുന്നു...",
+          "സംശയിക്കുന്നവരുടെ പട്ടിക തയ്യാറാക്കുന്നു...",
+          "അയ്യർ സാറിനായി കേസ് ഫയൽ തുറക്കുന്നു..."
+        ],
+        investigate: [
+          "പോസ്റ്റ്‌മോർട്ടം & ഫോറൻസിക് ഫയലുകൾ പരിശോധിക്കുന്നു...",
+          "സാക്ഷിമൊഴികളും കോൾ ലിസ്റ്റും ഒത്തുനോക്കുന്നു...",
+          "ചാക്കോ റിപ്പോർട്ട് തയ്യാറാക്കി വരുന്നു..."
+        ],
+        verdict: [
+          "കോടതിയിൽ തെളിവുകൾ ഹാജരാക്കുന്നു...",
+          "ജഡ്ജി വാദങ്ങൾ പരിശോധിക്കുന്നു...",
+          "അന്തിമ വിധിയും സ്കോറും തയ്യാറാകുന്നു..."
+        ]
+      },
+      tutTitle: "📘 എങ്ങനെ കളിക്കാം?",
+      tutOk: "മനസ്സിലായി, അന്വേഷണം തുടങ്ങാം!",
+      tutHtml: `
+        <p><b>1. നിങ്ങളുടെ റോൾ:</b> നിങ്ങൾ CBI ചീഫ് ഓഫീസർ <b>സേതുരാമയ്യർ</b> ആണ്. <b>S.I. ചാക്കോ</b> നിങ്ങളുടെ അസിസ്റ്റന്റാണ്.</p>
+        <p><b>2. കേസ് തുടങ്ങുക:</b> 'കേസ് ഫയൽ' ടാബിൽ നിന്ന് Easy, Medium, അല്ലെങ്കിൽ Tough തിരഞ്ഞെടുത്ത് പുതിയ കേസ് തുറക്കുക.</p>
+        <p><b>3. അന്വേഷണം & വോയ്‌സ്:</b> 'അന്വേഷണം' ടാബിലെ ക്വിക്ക് ബട്ടണുകളോ മൈക്ക് ബട്ടണോ (🎤) ഉപയോഗിച്ച് ചാക്കോയ്ക്ക് നിർദ്ദേശം നൽകാം.</p>
+        <p><b>4. തെളിവുകൾ:</b> കണ്ടെത്തുന്ന പ്രധാന സൂചനകൾ ഓട്ടോമാറ്റിക്കായി 'തെളിവുകൾ' ടാബിൽ സേവ് ആകും.</p>
+        <p><b>5. കോടതി വിധി & സ്കോർ:</b> പ്രതിയെ ഉറപ്പിച്ചാൽ 'കേസ് അവസാനിപ്പിക്കുക' അമർത്തി വാദിക്കുക. നിങ്ങളുടെ മികവിന് 100-ൽ മാർക്ക് ലഭിക്കും!</p>
+      `,
+      quickChips: [
+        { label: "🩸 പോസ്റ്റ്‌മോർട്ടം", text: "ചാക്കോ, പോസ്റ്റ്‌മോർട്ടം റിപ്പോർട്ടും മരണസമയവും വിശദമായി പറയൂ." },
+        { label: "📱 കോൾ ലിസ്റ്റ് (CDR)", text: "മരിച്ചയാളുടെയും സംശയിക്കുന്നവരുടെയും കോൾ ലിസ്റ്റും ടവർ ലൊക്കേഷനും പരിശോധിക്കൂ." },
+        { label: "📹 CCTV ദൃശ്യങ്ങൾ", text: "ക്രൈം സീനിന് ചുറ്റുമുള്ള CCTV ദൃശ്യങ്ങൾ പരിശോധിച്ചോ? എന്തെങ്കിലും സൂചന കിട്ടിയോ?" },
+        { label: "🏦 ബാങ്ക് വിവരങ്ങൾ", text: "മരിച്ചയാളുടെ ബാങ്ക് ഇടപാടുകളും സാമ്പത്തിക പ്രശ്നങ്ങളും പരിശോധിക്കൂ ചാക്കോ." },
+        { label: "🗣️ ചോദ്യം ചെയ്യൽ", text: "സംശയിക്കുന്ന ഓരോരുത്തരെയും വെവ്വേറെ ചോദ്യം ചെയ്ത് അവരുടെ അലിബി (Alibi) പരിശോധിക്കൂ." }
+      ]
+    },
+    en: {
+      title: "Sethurama Iyer CBI",
+      sub: "CASE FILES • KERALA UNIT",
+      langBtn: "മല",
+      chacko: "S.I. Chacko",
+      statusIdle: "Awaiting orders from Iyer Sir...",
+      statusWork: "Chacko is investigating...",
+      tabCase: "Case File",
+      tabChat: "Investigate",
+      tabEv: "Evidence",
+      tabBoard: "Rankings",
+      newCaseTitle: "📁 Open New Case File",
+      newCaseDesc: "Choose investigation difficulty and launch a brand new Kerala crime mystery:",
+      diffEasy: "3 Suspects • Clear Clues",
+      diffMed: "4 Suspects • Twists",
+      diffTough: "Complex • No Free Hints",
+      startBtn: "⚡ Start New Investigation",
+      goChatBtn: "Enter Investigation Room →",
+      emptyChat: "Start a new case from the 'Case File' tab first. S.I. Chacko is standing by!",
+      placeholder: "Give orders to S.I. Chacko...",
+      sendBtn: "Send",
+      evTitle: "🗂️ Evidence Locker",
+      evEmpty: "No evidence logged yet.",
+      verdictBtn: "⚖️ Close Case & Present in Court",
+      lbTitle: "🏆 Top CBI Officers",
+      verdictTitle: "⚖️ Final Courtroom Argument",
+      verdictDesc: "Name the real culprit and explain the motive, method, and key evidence proving your accusation:",
+      verdictPlaceholder: "State who the killer is, how the murder happened, and the exact evidence...",
+      cancelBtn: "Cancel",
+      submitVerdictBtn: "Submit Verdict",
+      loaderCancel: "✖ Cancel Request",
+      loaderBadge: "📡 CBI HQ LIVE",
+      loaderTitles: {
+        new_case: "📁 S.I. Chacko is Preparing the Case File...",
+        investigate: "🔍 S.I. Chacko is Investigating...",
+        verdict: "⚖️ Presenting Arguments in Court..."
+      },
+      loaderSubs: {
+        new_case: [
+          "Gathering crime scene photographs & reports...",
+          "Compiling the list of primary suspects...",
+          "Opening classified dossier for Iyer Sir..."
+        ],
+        investigate: [
+          "Checking forensic & postmortem records...",
+          "Cross-checking alibis and call records...",
+          "Chacko is preparing his field report..."
+        ],
+        verdict: [
+          "Submitting collected evidence to the court...",
+          "Judge is reviewing your final arguments...",
+          "Calculating your CBI Investigation Score..."
+        ]
+      },
+      tutTitle: "📘 How to Play",
+      tutOk: "Got it, Let's Investigate!",
+      tutHtml: `
+        <p><b>1. Your Role:</b> You are CBI Chief <b>Sethurama Iyer</b>. <b>S.I. Chacko</b> executes your field orders.</p>
+        <p><b>2. Open a Case:</b> Pick Easy, Medium, or Tough in the Case File tab to generate an original murder mystery.</p>
+        <p><b>3. Investigate:</b> Use Quick Order chips, type, or tap the mic (🎤) to ask for forensic reports, CDR, CCTV, or interrogations.</p>
+        <p><b>4. Evidence Locker:</b> Every key clue discovered is logged automatically in the Evidence tab.</p>
+        <p><b>5. Courtroom Verdict:</b> Once you crack the case, submit your final courtroom argument to earn a score out of 100!</p>
+      `,
+      quickChips: [
+        { label: "🩸 Postmortem", text: "Chacko, give me the detailed postmortem report and exact time of death." },
+        { label: "📱 Call Records (CDR)", text: "Check the call detail records and mobile tower locations of the victim and suspects." },
+        { label: "📹 CCTV Footage", text: "Check all nearby CCTV footage around the crime scene. Any suspicious movement?" },
+        { label: "🏦 Bank Trails", text: "Inspect the victim's recent bank transactions, insurance, and financial disputes." },
+        { label: "🗣️ Interrogate", text: "Interrogate each suspect separately and verify their alibis carefully." }
+      ]
+    }
+  };
+
+  async function initApiKey() {
+    try {
+      const snap = await getDoc(doc(db, "cbi_config", "gemini"));
+      if (snap.exists() && snap.data().apiKey) {
+        const fbKey = snap.data().apiKey.trim();
+        if (fbKey && fbKey !== state.apiKey) {
+          state.apiKey = fbKey;
+          localStorage.setItem('cbi_gemini_key', fbKey);
+          localStorage.removeItem('cbi_working_model');
+          state.preferredModel = '';
+        }
+      }
+    } catch (e) { console.log("Firebase config sync skipped:", e.message); }
+    document.getElementById('setting-api-key').value = state.apiKey;
+    return !!state.apiKey;
+  }
+
+  window.reloadKeyFromFirebase = async () => {
+    const ok = await initApiKey();
+    if (ok) showToast("Firebase-ൽ നിന്ന് പുതിയ API Key സിങ്ക് ചെയ്തു!", "success");
+    else showToast("Firebase (cbi_config/gemini)-ൽ API Key കണ്ടെത്തിയില്ല.", "error");
+  };
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    await initApiKey();
+    document.getElementById('btn-voice-toggle').innerText = state.ttsEnabled ? '🔊' : '🔇';
+    applyLanguage();
+    if (!state.user) {
+      document.getElementById('auth-modal').classList.add('show');
+    } else {
+      document.getElementById('ui-user-badge').innerText = state.user.name;
+      if (!localStorage.getItem('cbi_tut_seen')) {
+        openTutorial();
+        localStorage.setItem('cbi_tut_seen', 'true');
+      }
+    }
+    restoreSavedCase();
+  });
+
+  // --- AUTH ---
+  window.toggleAuthMode = (mode) => {
+    document.getElementById('login-form').style.display = mode === 'login' ? 'block' : 'none';
+    document.getElementById('register-form').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('auth-title').innerText = mode === 'login' ? '🕵️ CBI ഓഫീസർ ലോഗിൻ' : '📝 പുതിയ ഓഫീസർ രജിസ്ട്രേഷൻ';
+  };
+
+  window.handleRegister = async () => {
+    const name = document.getElementById('reg-name').value.trim();
+    const phone = document.getElementById('reg-phone').value.trim();
+    const pass = document.getElementById('reg-pass').value.trim();
+    const hint = document.getElementById('reg-hint').value.trim();
+    if (!name || !phone || !pass || !hint) return showToast("എല്ലാ വിവരങ്ങളും പൂരിപ്പിക്കുക!", "error");
+
+    try {
+      const userRef = doc(db, "cbi_users", phone);
+      const snap = await getDoc(userRef);
+      if (snap.exists()) return showToast("ഈ ഫോൺ നമ്പർ നിലവിലുണ്ട്! ലോഗിൻ ചെയ്യുക.", "error");
+
+      await setDoc(userRef, { name, phone, pass, hint, createdAt: Date.now() });
+      state.user = { name, phone };
+      localStorage.setItem('cbi_user', JSON.stringify(state.user));
+      document.getElementById('ui-user-badge').innerText = name;
+      closeModal('auth-modal');
+      showToast("സ്വാഗതം, ഓഫീസർ " + name + "!", "success");
+      openTutorial();
+    } catch (e) {
+      showToast("Registration Error: " + e.message, "error");
+    }
+  };
+
+  window.handleLogin = async () => {
+    const phone = document.getElementById('login-phone').value.trim();
+    const pass = document.getElementById('login-pass').value.trim();
+    if (!phone || !pass) return showToast("ഫോൺ നമ്പറും പാസ്‌വേർഡും നൽകുക!", "error");
+
+    try {
+      const snap = await getDoc(doc(db, "cbi_users", phone));
+      if (!snap.exists()) return showToast("ഈ ഫോൺ നമ്പർ രജിസ്റ്റർ ചെയ്തിട്ടില്ല!", "error");
+      const data = snap.data();
+      if (data.pass !== pass) return showToast("പാസ്‌വേർഡ് തെറ്റാണ്! 'Show Hint' നോക്കുക.", "error");
+
+      state.user = { name: data.name, phone: data.phone };
+      localStorage.setItem('cbi_user', JSON.stringify(state.user));
+      document.getElementById('ui-user-badge').innerText = data.name;
+      closeModal('auth-modal');
+      showToast("ലോഗിൻ വിജയകരം! സ്വാഗതം " + data.name, "success");
+    } catch (e) {
+      showToast("Login Error: " + e.message, "error");
+    }
+  };
+
+  window.showPasswordHint = async () => {
+    const phone = document.getElementById('login-phone').value.trim();
+    if (!phone) return showToast("ആദ്യം നിങ്ങളുടെ ഫോൺ നമ്പർ ടൈപ്പ് ചെയ്യുക!", "error");
+    try {
+      const snap = await getDoc(doc(db, "cbi_users", phone));
+      if (!snap.exists()) return showToast("ഈ നമ്പറിൽ അക്കൗണ്ട് ഇല്ല.", "error");
+      showToast("Password Hint: " + snap.data().hint, "info");
+    } catch { showToast("Hint എടുക്കാനായില്ല.", "error"); }
+  };
+
+  window.logoutUser = () => {
+    localStorage.removeItem('cbi_user');
+    location.reload();
+  };
+
+  // --- LANGUAGE ---
+  window.toggleLang = () => {
+    state.lang = state.lang === 'ml' ? 'en' : 'ml';
+    localStorage.setItem('cbi_lang', state.lang);
+    applyLanguage();
+    renderEvidences();
+  };
+
+  function applyLanguage() {
+    const t = i18n[state.lang];
+    document.getElementById('ui-app-title').innerText = t.title;
+    document.getElementById('ui-app-sub').innerText = t.sub;
+    document.getElementById('btn-lang').innerText = t.langBtn;
+    document.getElementById('ui-chacko-name').innerText = t.chacko;
+    if (!state.isBusy) document.getElementById('chacko-status-text').innerText = t.statusIdle;
+
+    document.getElementById('lbl-tab-case').innerText = t.tabCase;
+    document.getElementById('lbl-tab-chat').innerText = t.tabChat;
+    document.getElementById('lbl-tab-ev').innerText = t.tabEv;
+    document.getElementById('lbl-tab-board').innerText = t.tabBoard;
+
+    document.getElementById('ui-new-case-title').innerText = t.newCaseTitle;
+    document.getElementById('ui-new-case-desc').innerText = t.newCaseDesc;
+    document.getElementById('ui-diff-easy').innerText = t.diffEasy;
+    document.getElementById('ui-diff-med').innerText = t.diffMed;
+    document.getElementById('ui-diff-tough').innerText = t.diffTough;
+    document.getElementById('btn-start-case').innerText = t.startBtn;
+    document.getElementById('btn-go-chat').innerText = t.goChatBtn;
+
+    const emptyChat = document.getElementById('ui-empty-chat');
+    if (emptyChat) emptyChat.innerText = t.emptyChat;
+
+    document.getElementById('chat-input').placeholder = t.placeholder;
+    document.getElementById('btn-send').innerText = t.sendBtn;
+    document.getElementById('ui-ev-title').innerText = t.evTitle;
+    document.getElementById('btn-verdict').innerText = t.verdictBtn;
+    document.getElementById('ui-lb-title').innerText = t.lbTitle;
+
+    document.getElementById('ui-verdict-modal-title').innerText = t.verdictTitle;
+    document.getElementById('ui-verdict-modal-desc').innerText = t.verdictDesc;
+    document.getElementById('verdict-input').placeholder = t.verdictPlaceholder;
+    document.getElementById('ui-btn-cancel').innerText = t.cancelBtn;
+    document.getElementById('ui-btn-submit-verdict').innerText = t.submitVerdictBtn;
+    document.getElementById('loader-cancel-btn').innerText = t.loaderCancel;
+    document.getElementById('loader-badge').innerText = t.loaderBadge;
+
+    document.getElementById('tut-title').innerText = t.tutTitle;
+    document.getElementById('tut-content').innerHTML = t.tutHtml;
+    document.getElementById('tut-ok-btn').innerText = t.tutOk;
+
+    const qBar = document.getElementById('quick-bar');
+    qBar.innerHTML = '';
+    t.quickChips.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'chip';
+      btn.textContent = item.label;
+      btn.onclick = () => {
+        if (state.isBusy) return;
+        document.getElementById('chat-input').value = item.text;
+        sendMessage();
+      };
+      qBar.appendChild(btn);
+    });
+  }
+
+  window.switchTab = (tabId) => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    document.getElementById('pane-' + tabId).classList.add('active');
+    if (tabId === 'board') loadLeaderboard();
+    if (tabId === 'chat') {
+      const chatBox = document.getElementById('chat-messages');
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+  };
+
+  window.selectDiff = (diff, el) => {
+    state.difficulty = diff;
+    document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  };
+
+  // --- POPUP LOADER ---
+  function setWorking(busy, mode = 'investigate') {
+    state.isBusy = busy;
+    const t = i18n[state.lang];
+    const overlay = document.getElementById('chacko-loader');
+    const ring = document.getElementById('chacko-ring');
+    const dot = document.getElementById('chacko-dot');
+
+    document.getElementById('btn-start-case').disabled = busy;
+    document.getElementById('btn-send').disabled = busy;
+    document.getElementById('chacko-status-text').innerText = busy ? t.statusWork : t.statusIdle;
+
+    clearInterval(loaderTimerId);
+    clearInterval(loaderSubId);
+
+    if (busy) {
+      userCancelled = false;
+      ring.classList.add('working');
+      dot.classList.add('working-dot');
+
+      const subs = t.loaderSubs[mode] || t.loaderSubs.investigate;
+      let subIdx = 0;
+      elapsedSec = 0;
+
+      document.getElementById('loader-title').innerText = t.loaderTitles[mode] || t.loaderTitles.investigate;
+      document.getElementById('loader-sub').innerText = subs[0];
+      document.getElementById('loader-timer').innerText = '⏱️ 0s';
+      document.getElementById('loader-badge').innerText = t.loaderBadge;
+      overlay.classList.add('show');
+
+      loaderTimerId = setInterval(() => {
+        elapsedSec++;
+        document.getElementById('loader-timer').innerText = `⏱️ ${elapsedSec}s`;
+      }, 1000);
+
+      loaderSubId = setInterval(() => {
+        subIdx = (subIdx + 1) % subs.length;
+        document.getElementById('loader-sub').innerText = subs[subIdx];
+      }, 2500);
+    } else {
+      ring.classList.remove('working');
+      dot.classList.remove('working-dot');
+      overlay.classList.remove('show');
+    }
+  }
+
+  window.cancelActiveRequest = () => {
+    userCancelled = true;
+    if (activeAbortController) {
+      activeAbortController.abort();
+      activeAbortController = null;
+    }
+    setWorking(false);
+    showToast(state.lang === 'ml' ? "അന്വേഷണ റിക്വസ്റ്റ് റദ്ദാക്കി." : "Investigation request cancelled.", "info");
+  };
+
+  // --- FAST THINKING CONFIG PER MODEL ---
+  function buildGenConfig(modelName, includeThinking = true) {
+    const cfg = { responseMimeType: "application/json", temperature: 0.7 };
+    if (!includeThinking) return cfg;
+
+    const m = (modelName || "").toLowerCase();
+    if (
+      m.includes("3.5-flash-lite") ||
+      m.includes("3.1-flash-lite") ||
+      m.includes("3.6-flash")
+    ) {
+      cfg.thinkingConfig = { thinkingLevel: "minimal" };
+    } else if (m.includes("3.8-flash") || m.includes("gemini-4")) {
+      cfg.thinkingConfig = { thinkingLevel: "low" };
+    } else if (m.includes("2.5-flash") && !m.includes("lite")) {
+      cfg.thinkingConfig = { thinkingBudget: 0 };
+    }
+    return cfg;
+  }
+
+  // --- API DIAGNOSTICS ---
+  window.openSettingsAndTest = () => {
+    openSettings();
+    runApiDiagnostics();
+  };
+
+  window.runApiDiagnostics = async () => {
+    const out = document.getElementById('diag-output');
+    const btn = document.getElementById('btn-test-api');
+    out.classList.add('show');
+    btn.disabled = true;
+
+    const log = (line) => { out.textContent += line + "\n"; out.scrollTop = out.scrollHeight; };
+    out.textContent = "⏳ പരിശോധന തുടങ്ങുന്നു...\n";
+
+    let key = (document.getElementById('setting-api-key').value || state.apiKey || '').trim();
+    if (!key) {
+      await initApiKey();
+      key = (state.apiKey || '').trim();
+    }
+
+    if (!key) {
+      log("❌ 1. API Key: ഇല്ല! മുകളിൽ Key നൽകുകയോ Sync Firebase അമർത്തുകയോ ചെയ്യുക.");
+      btn.disabled = false;
+      return;
+    }
+    const masked = key.length > 10 ? `${key.slice(0, 8)}...${key.slice(-4)} (len: ${key.length})` : "(Invalid length)";
+    log(`✅ 1. API Key ലോഡ് ആയി: ${masked}`);
+
+    const t0 = performance.now();
+    let bestModel = null;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+        method: 'GET',
+        headers: { 'x-goog-api-key': key },
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const ms = Math.round(performance.now() - t0);
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        log(`❌ 2. Server Error (${res.status} in ${ms}ms): ${err?.error?.message || res.statusText}`);
+        btn.disabled = false;
+        return;
+      }
+
+      const data = await res.json();
+      const usable = (data.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => m.name.replace('models/', ''))
+        .filter(n => (n.includes('flash') || n.includes('hydrogen')) && !n.includes('tts') && !n.includes('image') && !n.includes('audio') && !n.includes('live'));
+
+      log(`✅ 2. Server Connected (${ms}ms). ലഭ്യമായ മോഡലുകൾ: ${usable.length}`);
+      const preferredOrder = [
+        "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-flash-latest",
+        "gemini-2.5-flash-lite"
+      ];
+      bestModel = preferredOrder.find(p => usable.includes(p)) || usable[0] || "gemini-3.5-flash-lite";
+      log(`   തിരഞ്ഞെടുത്ത വേഗതയേറിയ മോഡൽ: ${bestModel}`);
+    } catch (e) {
+      log(`❌ 2. Network Error: ${e.name === 'AbortError' ? '15s Timeout' : e.message}`);
+      btn.disabled = false;
+      return;
+    }
+
+    const t1 = performance.now();
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${bestModel}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Return JSON: {"status":"READY"}' }] }],
+          generationConfig: buildGenConfig(bestModel, true)
+        }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const ms = Math.round(performance.now() - t1);
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        log(`❌ 3. Response Test Failed (${res.status} in ${ms}ms): ${err?.error?.message || res.statusText}`);
+      } else {
+        const data = await res.json();
+        const txt = data?.candidates?.[0]?.content?.parts?.find(p => p.text && !p.thought)?.text || 'OK';
+        state.preferredModel = bestModel;
+        localStorage.setItem('cbi_working_model', bestModel);
+        log(`✅ 3. Live JSON Test വിജയകരം (${ms}ms): ${txt.trim()}`);
+        log("🎉 എല്ലാം 100% റെഡിയാണ്! ഇനി Settings അടച്ച് കേസ് തുടങ്ങാം.");
+      }
+    } catch (e) {
+      log(`❌ 3. Live Test Error: ${e.name === 'AbortError' ? '25s Timeout' : e.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // --- AI ENGINE ---
+  function parseResponseJson(data) {
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const textPart = parts.find(p => p.text && !p.thought) || parts[0];
+    if (!textPart || !textPart.text) {
+      throw new Error("സെർവറിൽ നിന്ന് ശൂന്യമായ മറുപടിയാണ് ലഭിച്ചത്.");
+    }
+    let raw = textPart.text.trim();
+    raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+    try {
+      return JSON.parse(raw);
+    } catch {
+      const s = raw.indexOf('{');
+      const e = raw.lastIndexOf('}');
+      if (s !== -1 && e > s) {
+        try { return JSON.parse(raw.slice(s, e + 1)); } catch {}
+      }
+      return {
+        case_title: state.caseData?.title || "CBI Case",
+        case_summary: "",
+        chacko_reply: raw,
+        new_evidences: [],
+        is_solved: false,
+        final_score: 0
+      };
+    }
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs = 60000) {
+    const controller = new AbortController();
+    activeAbortController = controller;
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+      if (activeAbortController === controller) activeAbortController = null;
+    }
+  }
+
+  async function callInvestigationServer(promptText, isNewCase = false) {
+    const cleanKey = (state.apiKey || '').trim();
+    if (!cleanKey) {
+      openSettings();
+      throw new Error("ദയവായി Settings-ൽ API Key നൽകുക!");
+    }
+
+    const langInstruction = state.lang === 'ml'
+      ? "Respond strictly in natural, engaging Malayalam (classic Kerala CBI movie investigation style)."
+      : "Respond strictly in crisp, engaging English.";
+
+    const caseContext = (!isNewCase && state.caseData)
+      ? `\nActive Case Title: ${state.caseData.title}\nCase Summary: ${state.caseData.summary}\nLogged Evidences: ${state.evidences.join(' | ') || 'None yet'}`
+      : "";
+
+    const systemPrompt = `You are S.I. Chacko, the loyal, sharp, slightly witty assistant to CBI Chief Investigating Officer Sethurama Iyer (the user).
+${langInstruction}
+Difficulty Level: ${state.difficulty} (Easy: 3 suspects, clear clues; Medium: 4 suspects, twists & red herrings; Tough: 5 suspects, complex alibis, subtle contradictions, no free hints).${caseContext}
+Rules:
+1. Maintain a realistic, internally consistent, solvable murder/crime mystery set in Kerala. Never reveal the killer prematurely unless the user proves it or submits the final courtroom verdict.
+2. Reveal forensic, postmortem, CDR, CCTV, bank, or interrogation details ONLY when the user asks for them. Keep replies crisp and short (under 110 words).
+3. Reply ONLY in valid JSON with these exact keys:
+{
+  "case_title": "Short atmospheric case title",
+  "case_summary": "Brief crime scene, victim, and suspect list with roles (needed on new case, else empty string)",
+  "chacko_reply": "In-character response as S.I. Chacko addressing 'Iyer Sir'",
+  "new_evidences": ["1-2 short factual clue strings discovered this turn, or empty array []"],
+  "is_solved": false,
+  "final_score": 0
+}
+When evaluating a FINAL COURTROOM VERDICT, judge accuracy of culprit, motive, and evidence honestly from 0 to 100 in 'final_score', set 'is_solved': true, and narrate the courtroom climax.`;
+
+    let contents = [];
+    if (!isNewCase && state.chatHistory.length > 0) {
+      const recent = state.chatHistory.slice(-10);
+      for (const m of recent) {
+        const role = m.role === 'user' ? 'user' : 'model';
+        if (contents.length === 0 && role === 'model') {
+          contents.push({ role: 'user', parts: [{ text: 'Case briefing please, Chacko.' }] });
+        }
+        if (contents.length > 0 && contents[contents.length - 1].role === role) {
+          contents[contents.length - 1].parts[0].text += "\n" + m.text;
+        } else {
+          contents.push({ role, parts: [{ text: m.text }] });
+        }
+      }
+    }
+
+    if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+      contents[contents.length - 1].parts[0].text += "\n" + promptText;
+    } else {
+      contents.push({ role: 'user', parts: [{ text: promptText }] });
+    }
+
+    const baseModels = [
+      "gemini-3.5-flash-lite",
+      "gemini-4-hydrogen",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-flash-latest",
+      "gemini-2.5-flash-lite"
+    ];
+    const modelList = state.preferredModel
+      ? [state.preferredModel, ...baseModels.filter(m => m !== state.preferredModel)]
+      : baseModels;
+
+    let errors = [];
+
+    for (const modelName of modelList) {
+      if (userCancelled) throw new Error("__CANCELLED__");
+
+      const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){modelName}:generateContent`;
+
+      for (const withThinking of [true, false]) {
+        const payload = {
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: buildGenConfig(modelName, withThinking)
+        };
+
+        try {
+          const res = await fetchWithTimeout(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': cleanKey
+            },
+            body: JSON.stringify(payload)
+          }, 60000);
+
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            const msg = `HTTP ${res.status}: ${errBody?.error?.message || res.statusText}`;
+            if (res.status === 401 || res.status === 403) {
+              throw new Error("API Key Error (" + msg + ")");
+            }
+            if (res.status === 400 && withThinking && payload.generationConfig.thinkingConfig) {
+              continue;
+            }
+            errors.push(`${modelName} -> ${msg}`);
+            break;
+          }
+
+          const data = await res.json();
+          state.preferredModel = modelName;
+          localStorage.setItem('cbi_working_model', modelName);
+          return parseResponseJson(data);
+        } catch (err) {
+          if (userCancelled) throw new Error("__CANCELLED__");
+          if (err.name === 'AbortError') {
+            errors.push(`${modelName}: Server Timeout (60s)`);
+            break;
+          }
+          if (err.message.includes("API Key Error")) throw err;
+          errors.push(`${modelName}: ${err.message}`);
+          break;
+        }
+      }
+    }
+    throw new Error(errors.join(" | ") || "സെർവറുമായി ബന്ധപ്പെടാനായില്ല.");
+  }
+
+  // --- GAME ACTIONS ---
+  window.startNewCase = async () => {
+    if (state.isBusy) return;
+    const errBox = document.getElementById('case-error-box');
+    errBox.classList.remove('show');
+
+    setWorking(true, 'new_case');
+    try {
+      const prompt = `Generate a brand new, original ${state.difficulty} level murder mystery case in Kerala for CBI Chief Sethurama Iyer. Keep the introduction crisp: crime scene, victim, and list of suspects.`;
+      const res = await callInvestigationServer(prompt, true);
+
+      state.caseData = {
+        title: res.case_title || "പുതിയ CBI കേസ്",
+        summary: res.case_summary || res.chacko_reply,
+        diff: state.difficulty
+      };
+      state.chatHistory = [
+        { role: 'user', text: state.lang === 'ml' ? `പുതിയ ${state.difficulty} കേസ് ഫയൽ വിവരങ്ങൾ പറയൂ ചാക്കോ.` : `Brief me on the new ${state.difficulty} case, Chacko.` },
+        { role: 'model', text: res.chacko_reply }
+      ];
+      state.evidences = Array.isArray(res.new_evidences) ? res.new_evidences : [];
+
+      saveLocalState();
+      restoreSavedCase();
+      switchTab('chat');
+      showToast(state.lang === 'ml' ? "പുതിയ കേസ് ഫയൽ തുറന്നു!" : "New Case File Opened!", "success");
+      speakText(res.chacko_reply);
+    } catch (e) {
+      if (e.message !== "__CANCELLED__") {
+        document.getElementById('case-error-text').textContent = e.message;
+        errBox.classList.add('show');
+        showToast(e.message, "error");
+      }
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  window.sendMessage = async () => {
+    if (state.isBusy) return;
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    if (!state.caseData) {
+      showToast(state.lang === 'ml' ? "ആദ്യം 'കേസ് ഫയൽ' ടാബിൽ ഒരു കേസ് തുടങ്ങുക!" : "Start a case in Case File tab first!", "error");
+      switchTab('case');
+      return;
+    }
+
+    input.value = '';
+    appendMessage('user', text);
+    setWorking(true, 'investigate');
+
+    try {
+      const res = await callInvestigationServer(text, false);
+
+      state.chatHistory.push({ role: 'user', text });
+      state.chatHistory.push({ role: 'model', text: res.chacko_reply });
+      appendMessage('model', res.chacko_reply);
+
+      if (Array.isArray(res.new_evidences) && res.new_evidences.length > 0) {
+        state.evidences.push(...res.new_evidences);
+        renderEvidences();
+        showToast(state.lang === 'ml' ? `🗂️ പുതിയ തെളിവ് ചേർത്തു (+${res.new_evidences.length})` : `🗂️ New evidence logged (+${res.new_evidences.length})`, "success");
+      }
+      saveLocalState();
+      speakText(res.chacko_reply);
+    } catch (e) {
+      if (e.message !== "__CANCELLED__") {
+        appendMessage('error', (state.lang === 'ml' ? "ക്ഷമിക്കണം സാർ, റിപ്പോർട്ട് കിട്ടിയില്ല:\n" : "Error fetching report:\n") + e.message);
+      }
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  window.openVerdictModal = () => {
+    if (!state.caseData) {
+      return showToast(state.lang === 'ml' ? "സജീവമായ കേസ് ഒന്നുമില്ല!" : "No active case to close!", "error");
+    }
+    document.getElementById('verdict-input').value = '';
+    document.getElementById('verdict-modal').classList.add('show');
+  };
+
+  window.submitFinalVerdict = async () => {
+    if (state.isBusy) return;
+    const accusation = document.getElementById('verdict-input').value.trim();
+    if (!accusation) return showToast(state.lang === 'ml' ? "ദയവായി നിങ്ങളുടെ വാദം എഴുതുക!" : "Please enter your courtroom argument!", "error");
+
+    closeModal('verdict-modal');
+    switchTab('chat');
+    appendMessage('user', "⚖️ FINAL VERDICT:\n" + accusation);
+    setWorking(true, 'verdict');
+
+    try {
+      const promptText = `FINAL COURTROOM VERDICT BY SETHURAMA IYER: "${accusation}". Evaluate if the user caught the real culprit with proper evidence, describe the dramatic courtroom climax, and assign an honest score out of 100 in 'final_score'.`;
+      const res = await callInvestigationServer(promptText, false);
+
+      const score = Number(res.final_score) || 0;
+      const finalMsg = res.chacko_reply;
+
+      state.chatHistory.push({ role: 'user', text: "FINAL VERDICT: " + accusation });
+      state.chatHistory.push({ role: 'model', text: `${finalMsg}\n\n🏆 FINAL SCORE: ${score} / 100` });
+      saveLocalState();
+
+      appendMessage('model', finalMsg, score);
+      speakText(finalMsg);
+
+      if (state.user && score > 0) {
+        try {
+          await addDoc(collection(db, "cbi_leaderboard"), {
+            name: state.user.name,
+            score: score,
+            difficulty: state.caseData.diff,
+            caseTitle: state.caseData.title,
+            timestamp: Date.now()
+          });
+          showToast(`🏆 സ്കോർബോർഡിൽ രേഖപ്പെടുത്തി: ${score}/100`, "success");
+        } catch (err) {
+          console.log("Leaderboard save error:", err);
+        }
+      }
+    } catch (e) {
+      if (e.message !== "__CANCELLED__") {
+        appendMessage('error', "Verdict Error: " + e.message);
+      }
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  // --- STATE & RENDERING ---
+  function saveLocalState() {
+    localStorage.setItem('cbi_current_case', JSON.stringify(state.caseData));
+    localStorage.setItem('cbi_chat_history', JSON.stringify(state.chatHistory));
+    localStorage.setItem('cbi_evidences', JSON.stringify(state.evidences));
+  }
+
+  function restoreSavedCase() {
+    const card = document.getElementById('current-case-card');
+    if (state.caseData) {
+      card.style.display = 'block';
+      document.getElementById('case-title-display').innerText = state.caseData.title;
+      document.getElementById('case-diff-badge').innerText = state.caseData.diff;
+      document.getElementById('case-summary-display').innerText = state.caseData.summary;
+    } else {
+      card.style.display = 'none';
+    }
+
+    const chatBox = document.getElementById('chat-messages');
+    if (state.chatHistory.length > 0) {
+      chatBox.innerHTML = '';
+      state.chatHistory.forEach(m => appendMessage(m.role, m.text));
+    }
+    renderEvidences();
+  }
+
+  function appendMessage(role, text, scoreVal = null) {
+    const chatBox = document.getElementById('chat-messages');
+    const empty = document.getElementById('empty-chat-msg');
+    if (empty) empty.remove();
+
+    const div = document.createElement('div');
+    const cls = role === 'user' ? 'user' : (role === 'error' ? 'ai error' : 'ai');
+    div.className = `msg ${cls}`;
+
+    const senderName = role === 'user'
+      ? (state.lang === 'ml' ? 'സേതുരാമയ്യർ (CBI)' : 'Sethurama Iyer (CBI)')
+      : (role === 'error' ? '⚠️ SYSTEM' : (state.lang === 'ml' ? 'S.I. ചാക്കോ' : 'S.I. Chacko'));
+
+    const head = document.createElement('div');
+    head.className = 'msg-head';
+    head.innerHTML = `<span class="msg-sender">${senderName}</span>`;
+
+    if (role === 'model') {
+      const replay = document.createElement('button');
+      replay.className = 'replay-btn';
+      replay.textContent = '🔊';
+      replay.title = 'Listen';
+      replay.onclick = () => speakText(text, true);
+      head.appendChild(replay);
+    }
+
+    const body = document.createElement('div');
+    body.innerHTML = formatMessageText(text);
+
+    div.appendChild(head);
+    div.appendChild(body);
+
+    if (scoreVal !== null) {
+      const banner = document.createElement('div');
+      banner.className = 'score-banner';
+      banner.textContent = `🏆 FINAL SCORE: ${scoreVal} / 100`;
+      div.appendChild(banner);
+    }
+
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  function renderEvidences() {
+    document.getElementById('ev-count').innerText = state.evidences.length;
+    const list = document.getElementById('evidence-list');
+    if (state.evidences.length === 0) {
+      list.innerHTML = `<p style="color:var(--text-sub); font-size:13px;">${i18n[state.lang].evEmpty}</p>`;
+      return;
+    }
+    list.innerHTML = state.evidences.map((ev, i) => `
+      <div class="evidence-item">
+        <span class="ev-num">#${i + 1}</span>
+        <div>${formatMessageText(ev)}</div>
+      </div>
+    `).join('');
+  }
+
+  window.loadLeaderboard = async () => {
+    const list = document.getElementById('leaderboard-list');
+    list.innerHTML = '<p style="font-size:13px; color:var(--text-sub);">Loading rankings...</p>';
+    try {
+      const q = query(collection(db, "cbi_leaderboard"), orderBy("score", "desc"), limit(15));
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        list.innerHTML = '<p style="font-size:13px; color:var(--text-sub);">ഇതുവരെ സ്കോറുകളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.</p>';
+        return;
+      }
+      let html = '';
+      let rank = 1;
+      snap.forEach(docSnap => {
+        const d = docSnap.data();
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+        const topCls = rank <= 3 ? `top-${rank}` : '';
+        html += `
+          <div class="lb-row ${topCls}">
+            <div class="lb-left">
+              <div class="lb-rank">${medal}</div>
+              <div>
+                <div class="lb-name">${formatMessageText(d.name || 'Officer')}</div>
+                <div class="lb-meta">${formatMessageText(d.caseTitle || 'CBI Case')} • ${d.difficulty || 'Easy'}</div>
+              </div>
+            </div>
+            <div class="lb-score">${d.score} / 100</div>
+          </div>`;
+        rank++;
+      });
+      list.innerHTML = html;
+    } catch (e) {
+      list.innerHTML = '<p style="color:#fca5a5; font-size:13px;">സ്കോർബോർഡ് ലോഡ് ചെയ്യാനായില്ല.</p>';
+    }
+  };
+
+  // --- VOICE INPUT & TTS ---
+  let recognition = null;
+  window.toggleVoiceInput = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return showToast("ഈ ബ്രൗസറിൽ വോയ്‌സ് ഇൻപുട്ട് ലഭ്യമല്ല.", "error");
+
+    const btn = document.getElementById('mic-btn');
+    if (recognition) {
+      recognition.stop();
+      recognition = null;
+      btn.classList.remove('recording');
+      return;
+    }
+
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+    recognition = new SpeechRecognition();
+    recognition.lang = state.lang === 'ml' ? 'ml-IN' : 'en-IN';
+    recognition.interimResults = false;
+
+    recognition.onstart = () => btn.classList.add('recording');
+    recognition.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      document.getElementById('chat-input').value = transcript;
+      sendMessage();
+    };
+    recognition.onerror = () => {
+      btn.classList.remove('recording');
+      showToast("ശബ്ദം വ്യക്തമായില്ല, വീണ്ടും ശ്രമിക്കുക.", "error");
+    };
+    recognition.onend = () => {
+      btn.classList.remove('recording');
+      recognition = null;
+    };
+    recognition.start();
+  };
+
+  window.toggleTTS = () => {
+    state.ttsEnabled = !state.ttsEnabled;
+    localStorage.setItem('cbi_tts', String(state.ttsEnabled));
+    document.getElementById('btn-voice-toggle').innerText = state.ttsEnabled ? '🔊' : '🔇';
+    if (!state.ttsEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      document.getElementById('chacko-ring').classList.remove('speaking');
+    }
+  };
+
+  function speakText(text, force = false) {
+    if ((!state.ttsEnabled && !force) || !('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const cleanText = String(text).replace(/[*#_🏆⚖️📁]/g, '').substring(0, 380);
+    const utter = new SpeechSynthesisUtterance(cleanText);
+    utter.lang = state.lang === 'ml' ? 'ml-IN' : 'en-IN';
+    utter.pitch = 1.05;
+    utter.rate = 1.02;
+
+    const ring = document.getElementById('chacko-ring');
+    utter.onstart = () => ring.classList.add('speaking');
+    utter.onend = () => ring.classList.remove('speaking');
+    utter.onerror = () => ring.classList.remove('speaking');
+    window.speechSynthesis.speak(utter);
+  }
+
+  // --- MODALS & SETTINGS ---
+  window.openTutorial = () => document.getElementById('tutorial-modal').classList.add('show');
+  window.openSettings = () => {
+    document.getElementById('setting-api-key').value = state.apiKey;
+    document.getElementById('settings-modal').classList.add('show');
+  };
+  window.closeModal = (id) => document.getElementById(id).classList.remove('show');
+
+  window.saveSettings = () => {
+    const k = document.getElementById('setting-api-key').value.trim();
+    if (!k) return showToast("സാധുവായ API Key നൽകുക!", "error");
+    state.apiKey = k;
+    localStorage.setItem('cbi_gemini_key', k);
+    localStorage.removeItem('cbi_working_model');
+    state.preferredModel = '';
+    showToast("API Key സേവ് ചെയ്തു! ഇനി Test API അമർത്തി പരിശോധിക്കൂ.", "success");
+  };
+
+  window.clearCurrentCase = () => {
+    state.caseData = null;
+    state.chatHistory = [];
+    state.evidences = [];
+    localStorage.removeItem('cbi_current_case');
+    localStorage.removeItem('cbi_chat_history');
+    localStorage.removeItem('cbi_evidences');
+    document.getElementById('chat-messages').innerHTML = `
+      <div class="empty-chat" id="empty-chat-msg">
+        <span class="big-ico">🕵️‍♂️</span>
+        <span id="ui-empty-chat">${i18n[state.lang].emptyChat}</span>
+      </div>`;
+    restoreSavedCase();
+    closeModal('settings-modal');
+    showToast("കേസ് ഡാറ്റ ക്ലിയർ ചെയ്തു.", "info");
+  };
+</script>
+</body>
+</html>
