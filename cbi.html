@@ -39,56 +39,86 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding-top: max(env(safe-area-inset-top), 5mm);
+    padding-top: 0;
   }
 
   ::-webkit-scrollbar { width: 4px; height: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 10px; }
 
+  /* Clean Top Header with 15mm Center Camera Cutout Safe Zone */
   header {
-    background: rgba(11, 16, 27, 0.94);
+    background: rgba(11, 16, 27, 0.96);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
-    padding: 10px 14px;
-    display: flex;
-    justify-content: space-between;
+    padding: 6px 10px 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15mm minmax(0, 1fr);
     align-items: center;
     z-index: 20;
     flex-shrink: 0;
+    min-height: 48px;
   }
 
-  .brand { display: flex; align-items: center; gap: 10px; }
+  .camera-safe-gap {
+    width: 15mm;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+  }
   .cbi-shield {
     background: linear-gradient(135deg, #fbbf24, #d97706);
     color: #0b0e14;
     font-weight: 800;
-    font-size: 11px;
-    letter-spacing: 1.2px;
-    padding: 5px 9px;
-    border-radius: 8px;
-    box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    padding: 4px 7px;
+    border-radius: 7px;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .brand-text {
+    min-width: 0;
+    overflow: hidden;
   }
   .brand-text h1 {
-    font-size: 15px;
+    font-size: 12.5px;
     font-weight: 700;
     background: linear-gradient(90deg, #fef08a, #f59e0b);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .brand-text span {
-    font-size: 10px;
+    font-size: 8.5px;
     color: var(--text-sub);
-    letter-spacing: 0.6px;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
     display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .header-actions { display: flex; gap: 6px; align-items: center; }
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+  }
   .icon-btn {
     background: var(--bg-input);
     border: 1px solid var(--border);
@@ -97,7 +127,7 @@
     min-width: 34px;
     padding: 0 9px;
     border-radius: 9px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     display: flex;
@@ -112,7 +142,7 @@
   .hud-bar {
     background: linear-gradient(180deg, rgba(18, 25, 40, 0.95) 0%, rgba(12, 17, 29, 0.95) 100%);
     border-bottom: 1px solid var(--border);
-    padding: 9px 14px;
+    padding: 8px 14px;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -121,8 +151,8 @@
 
   .avatar-ring {
     position: relative;
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     padding: 2px;
     background: linear-gradient(135deg, var(--gold), #b45309);
@@ -415,6 +445,65 @@
     box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3);
   }
   .btn-sm { padding: 8px 12px; font-size: 12px; margin-top: 8px; }
+
+  /* Settings Controls */
+  .setting-group {
+    background: rgba(15, 21, 34, 0.75);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .setting-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold-light);
+    margin-bottom: 8px;
+    display: block;
+  }
+  .seg-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .seg-btn {
+    padding: 9px 10px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.18s ease;
+  }
+  .seg-btn.active {
+    border-color: var(--gold);
+    background: var(--gold-glow);
+    color: var(--gold-light);
+  }
+  .voice-toggle-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .voice-toggle-btn.on {
+    border-color: rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.14);
+    color: #6ee7b7;
+  }
 
   input, textarea, select {
     width: 100%;
@@ -1038,7 +1127,7 @@
 
   #toast-container {
     position: fixed;
-    top: calc(max(env(safe-area-inset-top), 5mm) + 58px);
+    top: 56px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 200;
@@ -1135,22 +1224,21 @@
   <div class="brand">
     <div class="cbi-shield">🕵️ CBI</div>
     <div class="brand-text">
-      <h1 id="ui-app-title">CBI കേസ് ഫയൽസ്</h1>
-      <span id="ui-app-sub">CASE FILES • KERALA UNIT</span>
+      <h1 id="ui-app-title">കേസ് ഫയൽസ്</h1>
+      <span id="ui-app-sub">KERALA UNIT</span>
     </div>
   </div>
+  <div class="camera-safe-gap" aria-hidden="true"></div>
   <div class="header-actions">
-    <button class="icon-btn gold" id="btn-voice-toggle" onclick="toggleTTS()" title="Voice On/Off">🔊</button>
-    <button class="icon-btn gold" onclick="toggleLang()" id="btn-lang">🌐 മലയാളം</button>
     <button class="icon-btn" onclick="openTutorial()" title="How to Play">?</button>
-    <button class="icon-btn" onclick="openSettings()" title="Settings">⚙️</button>
+    <button class="icon-btn gold" onclick="openSettings()" title="Settings">⚙️</button>
   </div>
 </header>
 
 <div class="hud-bar">
   <div class="avatar-ring" id="chacko-ring">
     <div class="avatar-inner">
-      <svg viewBox="0 0 100 100" width="42" height="42" aria-label="S.I. Chacko">
+      <svg viewBox="0 0 100 100" width="40" height="40" aria-label="S.I. Chacko">
         <path d="M18 33 Q50 13 82 33 L76 41 L24 41 Z" fill="#1e3a8a"/>
         <rect x="22" y="38" width="56" height="5.5" rx="2" fill="#f59e0b"/>
         <circle cx="50" cy="27" r="4.5" fill="#fcd34d"/>
@@ -1358,9 +1446,9 @@
 <!-- CHARGE SHEET / COURT VERDICT MODAL -->
 <div class="modal-overlay" id="verdict-modal">
   <div class="modal-box">
-    <h2 id="ui-verdict-modal-title">⚖️ കോടതി ചാർജ് ഷീറ്റ് (Charge Sheet)</h2>
+    <h2 id="ui-verdict-modal-title">⚖️ കോടതി ചാർജ് ഷീറ്റ്</h2>
     <p id="ui-verdict-modal-desc" style="font-size:12px; color:var(--text-sub); margin-bottom:12px;">
-      പ്രതിയെ തിരഞ്ഞെടുക്കുക — ശേഖരിച്ച തെളിവുകൾ ഓട്ടോമാറ്റിക്കായി അറ്റാച്ച് ആകും:
+      പ്രതിയെ തിരഞ്ഞെടുക്കുക — നിങ്ങൾ ശേഖരിച്ച തെളിവുകൾ ഓട്ടോമാറ്റിക്കായി അറ്റാച്ച് ആകും:
     </p>
 
     <div class="cs-label">
@@ -1396,34 +1484,48 @@
   </div>
 </div>
 
-<!-- SETTINGS & API DIAGNOSTICS MODAL -->
+<!-- SETTINGS, LANGUAGE, VOICE & API DIAGNOSTICS MODAL -->
 <div class="modal-overlay" id="settings-modal">
   <div class="modal-box">
-    <h2>⚙️ Settings & Voice</h2>
-    <p style="font-size:12px; color:var(--text-sub); margin-bottom:6px;">
-      S.I. ചാക്കോയുടെ ശബ്ദം (Male Voice Selection):
-    </p>
-    <div style="display:flex; gap:6px; margin-bottom:12px;">
-      <select id="voice-select" onchange="saveVoiceChoice()" style="margin-bottom:0; flex:1; font-size:12px;"></select>
-      <button class="btn btn-secondary" onclick="testChackoVoice()" style="width:auto; padding:0 12px; font-size:12px;">🔊 Test</button>
+    <h2 id="ui-set-title">⚙️ സെറ്റിംഗ്സ് (Settings)</h2>
+
+    <!-- Language Setting -->
+    <div class="setting-group">
+      <span class="setting-label" id="ui-set-lang-lbl">🌐 ഭാഷ (Language)</span>
+      <div class="seg-row">
+        <button class="seg-btn active" id="lang-btn-ml" onclick="setLang('ml')">മലയാളം</button>
+        <button class="seg-btn" id="lang-btn-en" onclick="setLang('en')">English</button>
+      </div>
     </div>
 
-    <p style="font-size:12px; color:var(--text-sub); margin-bottom:6px;">
-      API Key (Firebase-ൽ നിന്ന് ഓട്ടോമാറ്റിക്കായി സിങ്ക് ആകും):
-    </p>
-    <input type="password" id="setting-api-key" placeholder="AIzaSy...">
-    <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <button class="btn" onclick="saveSettings()" style="flex:1;">Save Key</button>
-      <button class="btn btn-secondary" onclick="reloadKeyFromFirebase()" style="flex:1; font-size:12px;">☁️ Sync Firebase</button>
+    <!-- Speaker / Voice Setting -->
+    <div class="setting-group">
+      <span class="setting-label" id="ui-set-voice-lbl">🔊 സ്പീക്കർ & S.I. ചാക്കോയുടെ ശബ്ദം</span>
+      <button class="voice-toggle-btn on" id="btn-voice-toggle" onclick="toggleTTS()">
+        <span id="ui-voice-status-lbl">🔊 ശബ്ദം ഓൺ (Voice ON)</span>
+        <span id="ui-voice-badge">ON</span>
+      </button>
+      <div style="display:flex; gap:6px;">
+        <select id="voice-select" onchange="saveVoiceChoice()" style="margin-bottom:0; flex:1; font-size:12px;"></select>
+        <button class="btn btn-secondary" onclick="testChackoVoice()" style="width:auto; padding:0 12px; font-size:12px;">🔊 Test</button>
+      </div>
     </div>
 
-    <button class="btn btn-info" onclick="runApiDiagnostics()" id="btn-test-api">🔍 Test API Connection</button>
-    <div class="diag-box" id="diag-output"></div>
+    <!-- API Key & Connection -->
+    <div class="setting-group">
+      <span class="setting-label" id="ui-set-api-lbl">🔑 API Key & സെർവർ കണക്ഷൻ</span>
+      <input type="password" id="setting-api-key" placeholder="AIzaSy...">
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <button class="btn" onclick="saveSettings()" style="flex:1; font-size:12.5px; padding:9px;">Save Key</button>
+        <button class="btn btn-secondary" onclick="reloadKeyFromFirebase()" style="flex:1; font-size:12px; padding:9px;">☁️ Sync Firebase</button>
+      </div>
+      <button class="btn btn-info" onclick="runApiDiagnostics()" id="btn-test-api" style="padding:9px; font-size:12.5px;">🔍 Test API Connection</button>
+      <div class="diag-box" id="diag-output"></div>
+    </div>
 
-    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
-    <button class="btn btn-secondary" onclick="clearCurrentCase()" style="margin-bottom:8px;">🗑️ Clear Current Case Data</button>
-    <button class="btn btn-secondary" onclick="logoutUser()" style="margin-bottom:8px; color:#fca5a5;">🚪 Logout Account</button>
-    <button class="btn btn-secondary" onclick="closeModal('settings-modal')">Close</button>
+    <button class="btn btn-secondary" onclick="clearCurrentCase()" id="ui-set-clear-btn" style="margin-bottom:8px;">🗑️ Clear Current Case Data</button>
+    <button class="btn btn-secondary" onclick="logoutUser()" id="ui-set-logout-btn" style="margin-bottom:8px; color:#fca5a5;">🚪 Logout Account</button>
+    <button class="btn btn-secondary" onclick="closeModal('settings-modal')" id="ui-set-close-btn">അടയ്ക്കുക (Close)</button>
   </div>
 </div>
 
@@ -1451,13 +1553,25 @@
     } catch { return fallback; }
   }
 
+  // Auto-migrate deprecated 2.5 or quota-exhausted cached model once
+  const MODEL_SCHEMA_VER = 'v3.5_lite';
+  if (localStorage.getItem('cbi_model_ver') !== MODEL_SCHEMA_VER) {
+    localStorage.removeItem('cbi_working_model');
+    localStorage.setItem('cbi_model_ver', MODEL_SCHEMA_VER);
+  }
+  let initialModel = localStorage.getItem('cbi_working_model') || '';
+  if (initialModel.includes('2.5-flash')) {
+    initialModel = '';
+    localStorage.removeItem('cbi_working_model');
+  }
+
   let state = {
     lang: localStorage.getItem('cbi_lang') || 'ml',
     ttsEnabled: localStorage.getItem('cbi_tts') !== 'false',
     voiceURI: localStorage.getItem('cbi_voice_uri') || '',
     user: loadLS('cbi_user', null),
     apiKey: localStorage.getItem('cbi_gemini_key') || '',
-    preferredModel: localStorage.getItem('cbi_working_model') || '',
+    preferredModel: initialModel,
     difficulty: 'Easy',
     caseData: loadLS('cbi_current_case', null),
     chatHistory: loadLS('cbi_chat_history', []),
@@ -1610,9 +1724,8 @@
 
   const i18n = {
     ml: {
-      title: "CBI കേസ് ഫയൽസ്",
-      sub: "CASE FILES • KERALA UNIT",
-      langBtn: "🌐 മലയാളം",
+      title: "കേസ് ഫയൽസ്",
+      sub: "KERALA UNIT",
       chacko: "S.I. ചാക്കോ",
       statusIdle: "അന്വേഷണ നിർദ്ദേശങ്ങൾക്കായി തയ്യാർ...",
       statusWork: "ചാക്കോ അന്വേഷണം നടത്തുന്നു...",
@@ -1665,6 +1778,15 @@
       verdictPlaceholder: "നിർബന്ധമില്ല — കൊലപാതകത്തിന്റെ കാരണമോ രീതിയോ ഒറ്റവരിയിൽ ചേർക്കണമെങ്കിൽ മാത്രം...",
       cancelBtn: "റദ്ദാക്കുക",
       submitVerdictBtn: "⚖️ കോടതിയിൽ സമർപ്പിക്കുക",
+      setTitle: "⚙️ സെറ്റിംഗ്സ് (Settings)",
+      setLangLbl: "🌐 ഭാഷ (Language)",
+      setVoiceLbl: "🔊 സ്പീക്കർ & S.I. ചാക്കോയുടെ ശബ്ദം",
+      setVoiceOn: "🔊 ശബ്ദം ഓൺ (Voice ON)",
+      setVoiceOff: "🔇 ശബ്ദം ഓഫ് (Voice OFF)",
+      setApiLbl: "🔑 API Key & സെർവർ കണക്ഷൻ",
+      setClearBtn: "🗑️ നിലവിലെ കേസ് ഡാറ്റ ക്ലിയർ ചെയ്യുക",
+      setLogoutBtn: "🚪 അക്കൗണ്ട് ലോഗൗട്ട് ചെയ്യുക",
+      setCloseBtn: "അടയ്ക്കുക (Close)",
       loaderCancel: "✖ റദ്ദാക്കുക (Cancel)",
       loaderBadge: "📡 CBI HQ LIVE",
       loaderTitles: {
@@ -1698,7 +1820,7 @@
         • <b>Tough:</b> തുടക്കത്തിൽ പ്രതികളില്ല! അന്വേഷണത്തിലൂടെ സ്വയം കണ്ടെത്തണം.</p>
         <p><b>2. അന്വേഷണം & വോയ്‌സ്:</b> 'അന്വേഷണം' ടാബിലെ ക്വിക്ക് ബട്ടണുകളോ മൈക്ക് (🎤) ബട്ടണോ ഉപയോഗിച്ച് ഫോറൻസിക്, CDR, CCTV, സാക്ഷിമൊഴികൾ എന്നിവ പരിശോധിക്കാം.</p>
         <p><b>3. അറസ്റ്റ് & കോടതി:</b> 'പ്രതികൾ' ടാബിൽ നിന്നോ 'തെളിവുകൾ' ടാബിൽ നിന്നോ നേരിട്ട് പ്രതിയെ തിരഞ്ഞെടുത്ത് <b>അറസ്റ്റ് & കോടതി</b> അമർത്താം. ശേഖരിച്ച തെളിവുകൾ തനിയെ അറ്റാച്ച് ആകും!</p>
-        <p><b>4. റാങ്ക് (10-ൽ മാർക്ക്):</b> ശരിയായ പ്രതിയെയും തെളിവുകളെയും ഹാജരാക്കി 10-ൽ മാർക്ക് നേടാം.</p>
+        <p><b>4. സെറ്റിംഗ്സ് (⚙️):</b> ഭാഷ (മലയാളം/English), സ്പീക്കർ ഓൺ/ഓഫ് എന്നിവ സെറ്റിംഗ്സിൽ മാറ്റാം.</p>
       `,
       quickChips: [
         { label: "🩸 പോസ്റ്റ്‌മോർട്ടം", text: "പോസ്റ്റ്‌മോർട്ടം റിപ്പോർട്ടും മരണസമയവും കാരണവും വിശദമായി പരിശോധിക്കൂ." },
@@ -1709,9 +1831,8 @@
       ]
     },
     en: {
-      title: "CBI Case Files",
-      sub: "CASE FILES • KERALA UNIT",
-      langBtn: "🌐 English",
+      title: "Case Files",
+      sub: "KERALA UNIT",
       chacko: "S.I. Chacko",
       statusIdle: "Ready for investigation orders...",
       statusWork: "Chacko is investigating...",
@@ -1764,6 +1885,15 @@
       verdictPlaceholder: "Optional — add a brief note on motive or method if you wish...",
       cancelBtn: "Cancel",
       submitVerdictBtn: "⚖️ Submit Charge Sheet",
+      setTitle: "⚙️ Settings",
+      setLangLbl: "🌐 Language",
+      setVoiceLbl: "🔊 Speaker & S.I. Chacko Voice",
+      setVoiceOn: "🔊 Speaker ON (Voice Active)",
+      setVoiceOff: "🔇 Speaker OFF (Muted)",
+      setApiLbl: "🔑 API Key & Server Connection",
+      setClearBtn: "🗑️ Clear Current Case Data",
+      setLogoutBtn: "🚪 Logout Account",
+      setCloseBtn: "Close",
       loaderCancel: "✖ Cancel Request",
       loaderBadge: "📡 CBI HQ LIVE",
       loaderTitles: {
@@ -1797,7 +1927,7 @@
         • <b>Tough:</b> Zero suspects given! Uncover who is involved purely through investigation.</p>
         <p><b>2. Investigate:</b> Use Quick Order chips, text, or voice (🎤) to inspect forensics, CDR, CCTV, finances, and witnesses.</p>
         <p><b>3. Arrest & Send to Court:</b> Arrest directly from the <b>Suspects</b> tab or pick the culprit in the <b>Evidence</b> tab. Collected evidences are auto-attached!</p>
-        <p><b>4. Score (Out of 10):</b> Accurate culprit + strong attached proof earns top marks on the leaderboard.</p>
+        <p><b>4. Settings (⚙️):</b> Switch Language (Malayalam/English) or toggle Speaker ON/OFF anytime inside Settings.</p>
       `,
       quickChips: [
         { label: "🩸 Postmortem", text: "Check the detailed postmortem report, cause of death, and exact time window." },
@@ -1895,6 +2025,17 @@
     window.speechSynthesis.speak(utter);
   }
 
+  function updateVoiceToggleUI() {
+    const t = i18n[state.lang];
+    const btn = document.getElementById('btn-voice-toggle');
+    const lbl = document.getElementById('ui-voice-status-lbl');
+    const badge = document.getElementById('ui-voice-badge');
+    if (!btn) return;
+    btn.classList.toggle('on', state.ttsEnabled);
+    if (lbl) lbl.innerText = state.ttsEnabled ? t.setVoiceOn : t.setVoiceOff;
+    if (badge) badge.innerText = state.ttsEnabled ? 'ON' : 'OFF';
+  }
+
   // --- API KEY INIT ---
   async function initApiKey() {
     try {
@@ -1921,7 +2062,6 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('setting-api-key').value = state.apiKey;
-    document.getElementById('btn-voice-toggle').innerText = state.ttsEnabled ? '🔊' : '🔇';
     applyLanguage();
     restoreSavedCase();
     loadSystemVoices();
@@ -2006,9 +2146,11 @@
     location.reload();
   };
 
-  // --- LANGUAGE ---
-  window.toggleLang = () => {
-    state.lang = state.lang === 'ml' ? 'en' : 'ml';
+  // --- LANGUAGE (Inside Settings; Default = Malayalam) ---
+  window.setLang = (langCode) => {
+    if (langCode !== 'ml' && langCode !== 'en') return;
+    if (state.lang === langCode) return;
+    state.lang = langCode;
     localStorage.setItem('cbi_lang', state.lang);
     applyLanguage();
     renderSuspects();
@@ -2021,9 +2163,24 @@
     const t = i18n[state.lang];
     document.getElementById('ui-app-title').innerText = t.title;
     document.getElementById('ui-app-sub').innerText = t.sub;
-    document.getElementById('btn-lang').innerText = t.langBtn;
     document.getElementById('ui-chacko-name').innerText = t.chacko;
     if (!state.isBusy) document.getElementById('chacko-status-text').innerText = t.statusIdle;
+
+    // Settings Language Segmented Control
+    const btnMl = document.getElementById('lang-btn-ml');
+    const btnEn = document.getElementById('lang-btn-en');
+    if (btnMl) btnMl.classList.toggle('active', state.lang === 'ml');
+    if (btnEn) btnEn.classList.toggle('active', state.lang === 'en');
+
+    // Settings Labels
+    document.getElementById('ui-set-title').innerText = t.setTitle;
+    document.getElementById('ui-set-lang-lbl').innerText = t.setLangLbl;
+    document.getElementById('ui-set-voice-lbl').innerText = t.setVoiceLbl;
+    document.getElementById('ui-set-api-lbl').innerText = t.setApiLbl;
+    document.getElementById('ui-set-clear-btn').innerText = t.setClearBtn;
+    document.getElementById('ui-set-logout-btn').innerText = t.setLogoutBtn;
+    document.getElementById('ui-set-close-btn').innerText = t.setCloseBtn;
+    updateVoiceToggleUI();
 
     document.getElementById('lbl-tab-case').innerText = t.tabCase;
     document.getElementById('lbl-tab-chat').innerText = t.tabChat;
@@ -2128,7 +2285,6 @@
 
   // --- SUSPECTS MANAGEMENT ---
   function mergeSuspects(newSusList, clearedList = []) {
-    // In Tough mode, NEVER auto-add suspects; player must discover & add them manually
     const isTough = state.caseData?.diff === 'Tough';
     let changed = false;
 
@@ -2352,9 +2508,7 @@
     if (!useThinkingOverride) return cfg;
 
     const m = (modelName || '').toLowerCase();
-    if (m.includes('2.5-flash') && !m.includes('lite')) {
-      cfg.thinkingConfig = { thinkingBudget: 0 };
-    } else if (m.includes('3-flash') || m.includes('3.6-flash') || m.includes('3.5-flash')) {
+    if ((m.includes('3-flash') || m.includes('3.5-flash') || m.includes('3.6-flash')) && !m.includes('lite')) {
       cfg.thinkingConfig = { thinkingLevel: "minimal" };
     }
     return cfg;
@@ -2386,7 +2540,6 @@
   }
 
   function parseTaggedText(rawText) {
-    // Normalize any markdown-bolded tags like **TITLE:** to TITLE:
     const clean = String(rawText || '')
       .replace(/^\s*\*{1,2}(TITLE|SECRET_TRUTH|SUMMARY|SUSPECTS|CLEARED|EVIDENCE|SCORE|REPLY)\*{1,2}\s*:/gim, '$1:')
       .trim();
@@ -2473,7 +2626,6 @@
         .trim() || clean;
     }
 
-    // Extra safety: never leak SECRET_TRUTH into visible fields
     replyText = replyText.replace(/SECRET_TRUTH:[\s\S]*?(?=\n\n|$)/gi, '').trim();
     caseSummary = caseSummary.replace(/SECRET_TRUTH:[\s\S]*?(?=\n\n|$)/gi, '').trim();
 
@@ -2489,7 +2641,7 @@
     };
   }
 
-  // --- API DIAGNOSTICS ---
+  // --- API DIAGNOSTICS (Updated for gemini-3.5-flash-lite) ---
   window.openSettingsAndTest = () => {
     openSettings();
     runApiDiagnostics();
@@ -2519,7 +2671,7 @@
     log(`✅ 1. API Key ലോഡ് ആയി: ${masked}`);
 
     const t0 = performance.now();
-    let bestModel = "gemini-2.5-flash-lite";
+    let bestModel = "gemini-3.5-flash-lite";
     try {
       const res = await fetchWithTimeout("https://generativelanguage.googleapis.com/v1beta/models", {
         method: 'GET',
@@ -2537,16 +2689,15 @@
       const usable = (data.models || [])
         .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
         .map(m => m.name.replace('models/', ''))
-        .filter(n => n.includes('flash') && !n.includes('tts') && !n.includes('image') && !n.includes('audio') && !n.includes('live'));
+        .filter(n => n.includes('flash') && !n.includes('2.5') && !n.includes('tts') && !n.includes('image') && !n.includes('audio') && !n.includes('live'));
 
       log(`✅ 2. Server Connected (${ms}ms). ലഭ്യമായ Flash മോഡലുകൾ: ${usable.length}`);
       const preferredOrder = [
-        "gemini-2.5-flash-lite",
-        "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
         "gemini-3-flash-preview",
         "gemini-flash-latest"
       ];
-      bestModel = preferredOrder.find(p => usable.includes(p)) || usable[0] || "gemini-2.5-flash-lite";
+      bestModel = preferredOrder.find(p => usable.includes(p)) || usable[0] || "gemini-3.5-flash-lite";
       log(`   തിരഞ്ഞെടുത്ത വേഗതയേറിയ മോഡൽ: ${bestModel}`);
     } catch (e) {
       log(`❌ 2. Network Error: ${e.name === 'AbortError' ? '15s Timeout' : e.message}`);
@@ -2607,7 +2758,6 @@
 - Include at least 1 strong red herring, a deceptive alibi, and a hidden link between two characters.
 - Report strictly facts — do NOT give hints or draw conclusions.`;
     }
-    // Tough
     return isMl
       ? `TOUGH ലെവൽ നിയമങ്ങൾ (അതീവ കഠിനം):
 - തുടക്കത്തിൽ സംശയിക്കുന്നവരുടെ പട്ടിക ഒട്ടും നൽകരുത്! SUMMARY-യിലും REPLY-യിലും പ്രതികളുടെ ലിസ്റ്റ് കൊടുക്കരുത്. SUSPECTS എപ്പോഴും NONE ആയിരിക്കണം.
@@ -2741,9 +2891,9 @@ REPLY:
       contents.push({ role: 'user', parts: [{ text: promptText }] });
     }
 
+    // Updated model cascade with gemini-3.5-flash-lite first
     const baseModels = [
-      "gemini-2.5-flash-lite",
-      "gemini-2.5-flash",
+      "gemini-3.5-flash-lite",
       "gemini-3-flash-preview",
       "gemini-flash-latest"
     ];
@@ -2857,7 +3007,6 @@ REPLY:
         { role: 'user', text: state.lang === 'ml' ? `പുതിയ ${state.difficulty} കേസിന്റെ പ്രാഥമിക വിവരങ്ങൾ പറയൂ.` : `Brief me on the new ${state.difficulty} case.` },
         { role: 'model', text: res.chacko_reply }
       ];
-      // Strictly NO auto-suspects in Tough mode
       state.suspects = state.difficulty === 'Tough'
         ? []
         : (res.new_suspects || []).map(s => ({ name: s.name, role: s.role, status: 'suspect' }));
@@ -2951,7 +3100,6 @@ REPLY:
     const sel = document.getElementById('cs-suspect-select');
     const customInput = document.getElementById('cs-custom-suspect');
 
-    // Populate accused selector
     const active = state.suspects.filter(s => s.status !== 'cleared');
     const cleared = state.suspects.filter(s => s.status === 'cleared');
     let opts = '';
@@ -2981,7 +3129,6 @@ REPLY:
       customInput.style.display = 'none';
     }
 
-    // Populate Auto-Attached Evidences (All Checked by Default)
     const evListBox = document.getElementById('cs-ev-list');
     const evCountLbl = document.getElementById('cs-ev-count-lbl');
     if (state.evidences.length === 0) {
@@ -3278,7 +3425,7 @@ REPLY:
   window.toggleTTS = () => {
     state.ttsEnabled = !state.ttsEnabled;
     localStorage.setItem('cbi_tts', String(state.ttsEnabled));
-    document.getElementById('btn-voice-toggle').innerText = state.ttsEnabled ? '🔊' : '🔇';
+    updateVoiceToggleUI();
     if (!state.ttsEnabled && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       document.getElementById('chacko-ring').classList.remove('speaking');
@@ -3289,6 +3436,7 @@ REPLY:
   window.openTutorial = () => document.getElementById('tutorial-modal').classList.add('show');
   window.openSettings = () => {
     loadSystemVoices();
+    updateVoiceToggleUI();
     document.getElementById('setting-api-key').value = state.apiKey;
     document.getElementById('settings-modal').classList.add('show');
   };
