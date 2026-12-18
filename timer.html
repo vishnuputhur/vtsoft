@@ -1,0 +1,1497 @@
+
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Precision Event & Presentation Timer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- ExcelJS for Rich Colorful Styled Excel (.xlsx) with Page Setup -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans Malayalam -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Malayalam', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Global Mobile Fit: Prevent any horizontal overflow across narrow screens */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      box-sizing: border-box;
+    }
+    *, *::before, *::after {
+      box-sizing: inherit;
+    }
+
+    /* Prevent browser scroll-anchoring jumps when DOM updates */
+    html, body, #participantList {
+      overflow-anchor: none !important;
+    }
+
+    /* Zero horizontal jitter during live millisecond updates */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Instant tap response without double-tap zoom, highlight flash, or text selection */
+    .timer-action-btn, .participant-card, button {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input {
+      touch-action: manipulation;
+    }
+
+    /* Subtle pulse for active timer card border without changing border width */
+    @keyframes activeBorderPulse {
+      0%, 100% { border-color: rgba(244, 63, 94, 0.9); }
+      50% { border-color: rgba(244, 63, 94, 0.35); }
+    }
+    .running-card {
+      animation: activeBorderPulse 1.5s infinite ease-in-out;
+    }
+
+    /* Clean Colorful Boxed Print / PDF Output */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #appContainer, #confirmModal, #toastContainer {
+        display: none !important;
+      }
+      #printReportArea {
+        display: block !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- Compact Outer Container (10px side padding, 96px bottom padding for mobile overlays) -->
+  <div id="appContainer" style="padding: 10px 10px 96px 10px;" class="max-w-xl w-full mx-auto space-y-2.5">
+
+    <!-- 1. Sleek Single-Row Header Bar (Editable Title + Compact Live Clock) -->
+    <header style="padding: 10px 12px;" class="bg-slate-900 border border-slate-800 rounded-2xl shadow-lg flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center shrink-0 text-indigo-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2.5 2.5" />
+            <path d="M9 2h6" />
+            <path d="M12 2v3" />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <input
+            id="eventTitleInput"
+            type="text"
+            value="Presentation Timing"
+            aria-label="Event or Presentation Title"
+            class="w-full bg-transparent text-sm sm:text-base font-extrabold text-white focus:outline-none focus:bg-slate-800/80 rounded-md px-1 -mx-1 py-0.5 border border-transparent focus:border-indigo-500/60 truncate transition"
+          />
+        </div>
+      </div>
+
+      <!-- Compact Live Millisecond Clock Pill -->
+      <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 shrink-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+        <div id="liveClock" class="font-mono tabular-nums text-xs sm:text-sm font-extrabold text-emerald-400 tracking-tight whitespace-nowrap">
+          00:00:00.000
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Compact Add Participant Card -->
+    <section style="padding: 12px;" class="bg-slate-900 border border-slate-800 rounded-2xl shadow-md">
+      <form id="addParticipantForm" class="space-y-2.5">
+        <div class="flex items-end gap-2">
+          <!-- Compact 72px Serial Number -->
+          <div style="width: 72px; flex-shrink: 0;">
+            <label for="serialInput" class="block text-[11px] font-semibold text-slate-400 mb-1 whitespace-nowrap">
+              Serial No.
+            </label>
+            <input
+              id="serialInput"
+              type="text"
+              inputmode="numeric"
+              required
+              placeholder="1"
+              class="w-full h-11 px-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums text-center text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition"
+            />
+          </div>
+
+          <!-- Flexible Participant Name Input -->
+          <div style="flex: 1; min-width: 0;">
+            <label for="nameInput" class="block text-[11px] font-semibold text-slate-400 mb-1 truncate">
+              Participant Name / പേര്
+            </label>
+            <input
+              id="nameInput"
+              type="text"
+              required
+              autocomplete="off"
+              placeholder="Enter Name / പേര്"
+              class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 font-medium text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Single-Icon Full-Width Add Participant Button -->
+        <button
+          type="submit"
+          class="w-full h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-1.5 transition cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>Add Participant</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- 3. Compact 2-Column Mobile Grid Controls & Export Bar (100% Fits 360px+ Screens) -->
+    <section style="padding: 12px;" class="bg-slate-900 border border-slate-800 rounded-2xl space-y-2 shadow-md">
+      <!-- Row 1: Single-Line Total/Done Pill (Left) + Rank Mode Toggle Pill (Right) -->
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap;">
+        <div id="statsBadge" style="white-space: nowrap;" class="text-xs text-slate-300 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 tabular-nums">
+          Total: <strong class="text-white">0</strong> | Done: <strong class="text-emerald-400">0</strong>
+        </div>
+
+        <button
+          id="rankRuleBtn"
+          type="button"
+          title="Switch between Fastest = 1st and Longest = 1st"
+          style="white-space: nowrap;"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m7 15 5 5 5-5" />
+            <path d="m7 9 5-5 5 5" />
+          </svg>
+          <span id="rankRuleLabel">Fastest = 1st</span>
+        </button>
+      </div>
+
+      <!-- Row 2: 2-Column Equal Grid -> Sort by Rank (Left) & Clear All (Right) -->
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+        <button
+          id="sortToggleBtn"
+          type="button"
+          style="min-width: 0; white-space: nowrap; font-size: 13px; padding: 10px 8px;"
+          class="rounded-xl font-bold flex items-center justify-center gap-1.5 border transition cursor-pointer bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M7 12h10" />
+            <path d="M10 18h4" />
+          </svg>
+          <span id="sortToggleLabel" class="truncate">Sort by Rank</span>
+        </button>
+
+        <button
+          id="clearAllBtn"
+          type="button"
+          style="min-width: 0; white-space: nowrap; font-size: 13px; padding: 10px 8px;"
+          class="rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800/70 text-rose-300 font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          </svg>
+          <span class="truncate">Clear All</span>
+        </button>
+      </div>
+
+      <!-- Row 3: 2-Column Equal Grid -> Export Excel (.xlsx) (Left) & Print / PDF (Right) -->
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+        <button
+          id="exportExcelBtn"
+          type="button"
+          style="min-width: 0; white-space: nowrap; font-size: 13px; padding: 10px 8px;"
+          class="rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+            <polyline points="14 2 14 8 20 8" />
+            <path d="M8 13h2" />
+            <path d="M8 17h2" />
+            <path d="M14 13h2" />
+            <path d="M14 17h2" />
+          </svg>
+          <span class="truncate">Export Excel (.xlsx)</span>
+        </button>
+
+        <button
+          id="printPdfBtn"
+          type="button"
+          style="min-width: 0; white-space: nowrap; font-size: 13px; padding: 10px 8px;"
+          class="rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-bold shadow-lg shadow-blue-600/20 flex items-center justify-center gap-1.5 transition cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          <span class="truncate">Print / PDF</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. Compact Vertical Participant Cards List -->
+    <main aria-label="Participants Timer List">
+      <div id="participantList" class="space-y-3"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-6 text-center">
+        <div class="w-10 h-10 rounded-xl bg-slate-800/80 text-slate-400 mx-auto flex items-center justify-center mb-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-200 mb-1">No Participants Added Yet</h3>
+        <p class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+          മുകളിലുള്ള ബോക്സിൽ സീരിയൽ നമ്പറും പേരും നൽകി <strong>Add Participant</strong> അമർത്തുക. തുടർന്ന് ഓരോരുത്തരുടെയും <strong>START</strong> / <strong>END</strong> ബട്ടൺ ടാപ്പ് ചെയ്ത് സമയം രേഖപ്പെടുത്താം.
+        </p>
+      </div>
+    </main>
+
+    <!-- 5. Subtle Bottom Branding Footer -->
+    <footer class="pt-4 text-center">
+      <p style="font-size: 11px; opacity: 0.55; letter-spacing: 0.08em; text-align: center;" class="font-semibold uppercase text-slate-400">
+        VT Soft 2026
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- Hidden Print / PDF Report Layout (Rendered cleanly on Print / Save as PDF) -->
+  <div id="printReportArea" class="hidden font-sans text-slate-900"></div>
+
+  <!-- Custom Confirmation Modal (Replaces window.confirm cleanly on all mobile webviews) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="confirmModalTitle" class="text-base font-bold text-white">Confirm Action</h3>
+          <p id="confirmModalMessage" class="text-sm text-slate-300 mt-1">Are you sure?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition cursor-pointer">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
+
+  <script>
+    /**
+     * Precision Event & Presentation Timer
+     * Spacious Mobile-First Vertical Card Layout:
+     * - Section 1: Serial (#1), Participant Name (18px bold), Rank Badge, and subtle Delete (✕) button.
+     * - Section 2: Dedicated Dark Inset Timing Details Box (START & END in 50/50 columns, DURATION row below).
+     * - Section 3: Bottom Action Row with wide 24px+ gap separating Primary START/END/COMPLETED button (left)
+     *   from the Reset button (far right end, 84px wide) to eliminate accidental resets.
+     */
+    (function () {
+      'use strict';
+
+      // --- High-Precision Time Anchor ---
+      const TIME_ORIGIN_EPOCH = Date.now() - performance.now();
+
+      function getNowMonotonic() {
+        return performance.now();
+      }
+
+      function monotonicToEpoch(perfMs) {
+        return Math.round(TIME_ORIGIN_EPOCH + perfMs);
+      }
+
+      // --- Formatting Utilities ---
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function pad3(n) {
+        if (n < 10) return '00' + n;
+        if (n < 100) return '0' + n;
+        return String(n);
+      }
+
+      function formatWallClock(epochMs) {
+        if (epochMs === null || epochMs === undefined) return '--:--:--.---';
+        const d = new Date(epochMs);
+        return (
+          pad2(d.getHours()) + ':' +
+          pad2(d.getMinutes()) + ':' +
+          pad2(d.getSeconds()) + '.' +
+          pad3(d.getMilliseconds())
+        );
+      }
+
+      function formatDuration(durationMs) {
+        if (durationMs === null || durationMs === undefined || durationMs < 0) {
+          return '00:00.000';
+        }
+        const totalMs = Math.round(durationMs);
+        const ms = totalMs % 1000;
+        const totalSeconds = Math.floor(totalMs / 1000);
+        const seconds = totalSeconds % 60;
+        const totalMinutes = Math.floor(totalSeconds / 60);
+        const minutes = totalMinutes % 60;
+        const hours = Math.floor(totalMinutes / 60);
+
+        if (hours > 0) {
+          return pad2(hours) + ':' + pad2(minutes) + ':' + pad2(seconds) + '.' + pad3(ms);
+        }
+        return pad2(minutes) + ':' + pad2(seconds) + '.' + pad3(ms);
+      }
+
+      function formatDurationSeconds(durationMs) {
+        if (durationMs === null || durationMs === undefined || durationMs < 0) return '0.000';
+        return (Math.round(durationMs) / 1000).toFixed(3);
+      }
+
+      function toOrdinal(n) {
+        if (!n || n <= 0) return '-';
+        const mod100 = n % 100;
+        if (mod100 >= 11 && mod100 <= 13) return n + 'th';
+        switch (n % 10) {
+          case 1: return n + 'st';
+          case 2: return n + 'nd';
+          case 3: return n + 'rd';
+          default: return n + 'th';
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // --- Application State & Persistence ---
+      const STORAGE_KEY = 'precision_event_timer_v3';
+
+      let state = {
+        eventTitle: 'Presentation Timing',
+        sortByRank: false,
+        shortestFirst: true,
+        participants: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.eventTitle = parsed.eventTitle || 'Presentation  Timing';
+            state.sortByRank = Boolean(parsed.sortByRank);
+            state.shortestFirst = parsed.shortestFirst !== undefined ? Boolean(parsed.shortestFirst) : true;
+            if (Array.isArray(parsed.participants)) {
+              state.participants = parsed.participants.map(p => {
+                let startPerf = null;
+                if (p.status === 'running' && typeof p.startEpoch === 'number') {
+                  startPerf = p.startEpoch - TIME_ORIGIN_EPOCH;
+                }
+                return {
+                  id: p.id || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+                  serial: String(p.serial ?? ''),
+                  name: String(p.name ?? ''),
+                  status: p.status || 'idle', // 'idle' | 'running' | 'done'
+                  startEpoch: p.startEpoch ?? null,
+                  endEpoch: p.endEpoch ?? null,
+                  startPerf: startPerf,
+                  durationMs: p.durationMs ?? null,
+                  createdAt: p.createdAt ?? Date.now()
+                };
+              });
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load saved timer state:', err);
+        }
+      }
+
+      function saveState() {
+        try {
+          const serializable = {
+            eventTitle: state.eventTitle,
+            sortByRank: state.sortByRank,
+            shortestFirst: state.shortestFirst,
+            participants: state.participants.map(p => ({
+              id: p.id,
+              serial: p.serial,
+              name: p.name,
+              status: p.status,
+              startEpoch: p.startEpoch,
+              endEpoch: p.endEpoch,
+              durationMs: p.durationMs,
+              createdAt: p.createdAt
+            }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+        } catch (err) {
+          console.error('Failed to save timer state:', err);
+        }
+      }
+
+      // --- DOM Elements ---
+      const eventTitleInput = document.getElementById('eventTitleInput');
+      const liveClockEl = document.getElementById('liveClock');
+      const addParticipantForm = document.getElementById('addParticipantForm');
+      const serialInput = document.getElementById('serialInput');
+      const nameInput = document.getElementById('nameInput');
+      const sortToggleBtn = document.getElementById('sortToggleBtn');
+      const sortToggleLabel = document.getElementById('sortToggleLabel');
+      const rankRuleBtn = document.getElementById('rankRuleBtn');
+      const rankRuleLabel = document.getElementById('rankRuleLabel');
+      const statsBadge = document.getElementById('statsBadge');
+      const exportExcelBtn = document.getElementById('exportExcelBtn');
+      const printPdfBtn = document.getElementById('printPdfBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+      const participantListEl = document.getElementById('participantList');
+      const emptyStateEl = document.getElementById('emptyState');
+      const printReportArea = document.getElementById('printReportArea');
+
+      // --- Prevent Mobile Soft Keyboard From Opening on Any Button / Outside Tap ---
+      function dismissKeyboard() {
+        const active = document.activeElement;
+        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
+          active.blur();
+        }
+      }
+
+      document.addEventListener('pointerdown', (e) => {
+        if (!e.target.closest('input, textarea')) {
+          dismissKeyboard();
+        }
+      }, true);
+
+      // Modal elements
+      const confirmModal = document.getElementById('confirmModal');
+      const confirmModalTitle = document.getElementById('confirmModalTitle');
+      const confirmModalMessage = document.getElementById('confirmModalMessage');
+      const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+      const confirmOkBtn = document.getElementById('confirmOkBtn');
+
+      // --- Toast Notification ---
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+          warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+          error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+          info: 'bg-slate-900/95 border-indigo-500/60 text-slate-100'
+        };
+        toast.className = `px-4 py-2.5 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-md transition-all duration-200 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 2200);
+      }
+
+      // --- Custom Confirmation Dialog ---
+      let confirmResolver = null;
+      function askConfirm(title, message, okText = 'Confirm') {
+        confirmModalTitle.textContent = title;
+        confirmModalMessage.textContent = message;
+        confirmOkBtn.textContent = okText;
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+        return new Promise(resolve => {
+          confirmResolver = resolve;
+        });
+      }
+
+      function closeConfirm(result) {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        if (confirmResolver) {
+          confirmResolver(result);
+          confirmResolver = null;
+        }
+      }
+
+      confirmCancelBtn.addEventListener('click', () => closeConfirm(false));
+      confirmOkBtn.addEventListener('click', () => closeConfirm(true));
+      confirmModal.addEventListener('click', (e) => {
+        if (e.target === confirmModal) closeConfirm(false);
+      });
+
+      // --- Ranking Computation ---
+      function computeRanks() {
+        const finished = state.participants
+          .filter(p => p.status === 'done' && typeof p.durationMs === 'number')
+          .slice()
+          .sort((a, b) => state.shortestFirst ? (a.durationMs - b.durationMs) : (b.durationMs - a.durationMs));
+
+        const rankMap = new Map();
+        let currentRank = 0;
+        let lastDuration = null;
+
+        finished.forEach((p, idx) => {
+          const roundedMs = Math.round(p.durationMs);
+          if (lastDuration === null || roundedMs !== lastDuration) {
+            currentRank = idx + 1;
+            lastDuration = roundedMs;
+          }
+          rankMap.set(p.id, {
+            rank: currentRank,
+            ordinal: toOrdinal(currentRank)
+          });
+        });
+
+        return rankMap;
+      }
+
+      function getRankedParticipants() {
+        const rankMap = computeRanks();
+        return state.participants.slice().sort((a, b) => {
+          const rA = rankMap.get(a.id)?.rank ?? Number.POSITIVE_INFINITY;
+          const rB = rankMap.get(b.id)?.rank ?? Number.POSITIVE_INFINITY;
+          if (rA !== rB) return rA - rB;
+          const statusWeight = { done: 0, running: 1, idle: 2 };
+          if (statusWeight[a.status] !== statusWeight[b.status]) {
+            return statusWeight[a.status] - statusWeight[b.status];
+          }
+          return a.createdAt - b.createdAt;
+        });
+      }
+
+      // --- Next Auto Serial Number Helper ---
+      function getNextSerialNumber() {
+        if (state.participants.length === 0) return '1';
+        let maxNum = 0;
+        state.participants.forEach(p => {
+          const parsed = parseInt(p.serial, 10);
+          if (!isNaN(parsed) && parsed > maxNum) {
+            maxNum = parsed;
+          }
+        });
+        return String(maxNum + 1);
+      }
+
+      function syncSerialInput() {
+        serialInput.value = getNextSerialNumber();
+      }
+
+      // --- Header Stats & Controls Sync ---
+      function updateHeaderControls() {
+        const totalCount = state.participants.length;
+        const doneCount = state.participants.filter(p => p.status === 'done').length;
+        statsBadge.innerHTML = `Total: <strong class="text-white">${totalCount}</strong> | Done: <strong class="text-emerald-400">${doneCount}</strong>`;
+
+        if (state.sortByRank) {
+          sortToggleBtn.className = 'rounded-xl font-bold flex items-center justify-center gap-1.5 border transition cursor-pointer bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20';
+          sortToggleLabel.textContent = 'Sort by #';
+        } else {
+          sortToggleBtn.className = 'rounded-xl font-bold flex items-center justify-center gap-1.5 border transition cursor-pointer bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25';
+          sortToggleLabel.textContent = 'Sort by Rank';
+        }
+
+        rankRuleLabel.textContent = state.shortestFirst ? 'Fastest = 1st' : 'Longest = 1st';
+      }
+
+      // --- In-Place Card UI Updater (Zero Scroll Shift, Exact Stationary Button Coordinates) ---
+      const BASE_CARD_CLASS = 'participant-card border transition-colors shadow-lg';
+      const BASE_PRIMARY_BTN_CLASS = 'timer-action-btn flex-1 min-w-0 h-[46px] rounded-[12px] text-[15px] font-bold tracking-wide flex items-center justify-center gap-2 transition-colors';
+
+      function syncCardInPlace(cardEl, p, rankInfo) {
+        const isRunning = p.status === 'running';
+        const isDone = p.status === 'done';
+
+        // 1. Card border & background styling (constant 1px border width -> zero layout shift)
+        let cardTheme = 'bg-slate-900 border-slate-800';
+        if (isRunning) {
+          cardTheme = 'bg-slate-900 border-rose-500 running-card shadow-rose-950/30';
+        } else if (rankInfo?.rank === 1) {
+          cardTheme = 'bg-gradient-to-b from-amber-950/30 to-slate-900 border-amber-500/50';
+        } else if (rankInfo?.rank === 2) {
+          cardTheme = 'bg-gradient-to-b from-slate-800/45 to-slate-900 border-slate-500/50';
+        } else if (rankInfo?.rank === 3) {
+          cardTheme = 'bg-gradient-to-b from-orange-950/25 to-slate-900 border-orange-500/45';
+        }
+        cardEl.className = `${BASE_CARD_CLASS} ${cardTheme}`;
+
+        // 2. Rank / Status Badge in Top Header Row
+        const rankBadgeEl = cardEl.querySelector('[data-role="rank-badge"]');
+        if (rankBadgeEl) {
+          if (isRunning) {
+            rankBadgeEl.className = 'inline-flex items-center justify-center h-7 px-2.5 rounded-lg text-xs font-extrabold tracking-wide bg-rose-500/20 text-rose-300 border border-rose-500/45 whitespace-nowrap';
+            rankBadgeEl.textContent = 'Running...';
+          } else if (rankInfo) {
+            const { rank, ordinal } = rankInfo;
+            if (rank === 1) {
+              rankBadgeEl.className = 'inline-flex items-center justify-center h-7 px-2.5 rounded-lg text-xs font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/50 whitespace-nowrap';
+              rankBadgeEl.textContent = `🥇 ${ordinal}`;
+            } else if (rank === 2) {
+              rankBadgeEl.className = 'inline-flex items-center justify-center h-7 px-2.5 rounded-lg text-xs font-extrabold bg-slate-300/20 text-slate-200 border border-slate-300/50 whitespace-nowrap';
+              rankBadgeEl.textContent = `🥈 ${ordinal}`;
+            } else if (rank === 3) {
+              rankBadgeEl.className = 'inline-flex items-center justify-center h-7 px-2.5 rounded-lg text-xs font-extrabold bg-orange-500/20 text-orange-300 border border-orange-500/50 whitespace-nowrap';
+              rankBadgeEl.textContent = `🥉 ${ordinal}`;
+            } else {
+              rankBadgeEl.className = 'inline-flex items-center justify-center h-7 px-2.5 rounded-lg text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/35 whitespace-nowrap';
+              rankBadgeEl.textContent = ordinal;
+            }
+          } else {
+            rankBadgeEl.className = 'inline-flex items-center justify-center h-7 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap';
+            rankBadgeEl.textContent = 'Ready';
+          }
+        }
+
+        // 3. Section 2: Timing Details Inset Box (START, END, DURATION)
+        const startEl = cardEl.querySelector('[data-role="start-time"]');
+        const endEl = cardEl.querySelector('[data-role="end-time"]');
+        if (startEl) {
+          startEl.textContent = formatWallClock(p.startEpoch);
+          startEl.className = `font-mono tabular-nums text-[13px] font-semibold whitespace-nowrap ${p.startEpoch ? 'text-slate-100' : 'text-slate-500'}`;
+        }
+        if (endEl) {
+          endEl.textContent = formatWallClock(p.endEpoch);
+          endEl.className = `font-mono tabular-nums text-[13px] font-semibold whitespace-nowrap ${p.endEpoch ? 'text-slate-100' : 'text-slate-500'}`;
+        }
+
+        const durationEl = cardEl.querySelector('[data-role="duration-main"]');
+        const secondsEl = cardEl.querySelector('[data-role="duration-sec"]');
+        if (durationEl && secondsEl) {
+          if (isRunning) {
+            const liveElapsed = Math.max(0, getNowMonotonic() - p.startPerf);
+            durationEl.textContent = formatDuration(liveElapsed);
+            durationEl.className = 'font-mono tabular-nums text-[18px] font-extrabold tracking-tight text-rose-400 whitespace-nowrap';
+            secondsEl.textContent = `(${formatDurationSeconds(liveElapsed)} s)`;
+            secondsEl.className = 'font-mono tabular-nums text-[12px] font-semibold text-rose-300/90 whitespace-nowrap';
+          } else if (isDone) {
+            durationEl.textContent = formatDuration(p.durationMs);
+            durationEl.className = `font-mono tabular-nums text-[18px] font-extrabold tracking-tight whitespace-nowrap ${rankInfo?.rank === 1 ? 'text-amber-300' : 'text-emerald-400'}`;
+            secondsEl.textContent = `(${formatDurationSeconds(p.durationMs)} s)`;
+            secondsEl.className = 'font-mono tabular-nums text-[12px] font-semibold text-slate-300 whitespace-nowrap';
+          } else {
+            durationEl.textContent = '00:00.000';
+            durationEl.className = 'font-mono tabular-nums text-[18px] font-extrabold tracking-tight text-slate-500 whitespace-nowrap';
+            secondsEl.textContent = '(0.000 s)';
+            secondsEl.className = 'font-mono tabular-nums text-[12px] font-medium text-slate-500 whitespace-nowrap';
+          }
+        }
+
+        // 4. Section 3: Left Primary Action Button (Exact same 50px height & flex-1 max-w-[68%] position)
+        const primaryBtn = cardEl.querySelector('[data-role="primary-btn"]');
+        if (primaryBtn) {
+          if (p.status === 'idle') {
+            primaryBtn.disabled = false;
+            primaryBtn.dataset.action = 'start';
+            primaryBtn.className = `${BASE_PRIMARY_BTN_CLASS} bg-emerald-600 hover:bg-emerald-500 active:brightness-110 text-white shadow-lg shadow-emerald-600/25 cursor-pointer`;
+            primaryBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>START</span>`;
+          } else if (isRunning) {
+            primaryBtn.disabled = false;
+            primaryBtn.dataset.action = 'stop';
+            primaryBtn.className = `${BASE_PRIMARY_BTN_CLASS} bg-rose-600 hover:bg-rose-500 active:brightness-110 text-white shadow-lg shadow-rose-600/35 cursor-pointer`;
+            primaryBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg><span>END</span>`;
+          } else {
+            primaryBtn.disabled = true;
+            primaryBtn.dataset.action = 'completed';
+            primaryBtn.className = `${BASE_PRIMARY_BTN_CLASS} bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 cursor-default`;
+            primaryBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>COMPLETED</span>`;
+          }
+        }
+      }
+
+      function refreshAllCardsInPlace() {
+        updateHeaderControls();
+        const rankMap = computeRanks();
+        state.participants.forEach(p => {
+          const cardEl = participantListEl.querySelector(`[data-card-id="${p.id}"]`);
+          if (cardEl) {
+            syncCardInPlace(cardEl, p, rankMap.get(p.id));
+          }
+        });
+      }
+
+      // --- Full List Render (Only used on Add, Delete, Clear All, or Sort Toggle) ---
+      function renderFullList() {
+        const savedScrollY = window.scrollY;
+        updateHeaderControls();
+
+        if (state.participants.length === 0) {
+          emptyStateEl.classList.remove('hidden');
+          participantListEl.innerHTML = '';
+          return;
+        }
+
+        emptyStateEl.classList.add('hidden');
+        const rankMap = computeRanks();
+        const displayList = state.sortByRank ? getRankedParticipants() : state.participants;
+
+        participantListEl.innerHTML = displayList.map(p => `
+          <article data-card-id="${p.id}" style="padding: 12px; border-radius: 16px;" class="${BASE_CARD_CLASS} bg-slate-900 border-slate-800">
+            
+            <!-- SECTION 1 (TOP ROW - Header): Serial + Name on Left, Rank Badge + Delete on Right -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="inline-flex items-center justify-center h-6 min-w-[2rem] px-1.5 rounded-lg bg-slate-800 border border-slate-700 font-mono tabular-nums text-xs font-extrabold text-slate-200 shrink-0">
+                  #${escapeHtml(p.serial)}
+                </span>
+                <h2 class="text-[16px] leading-snug font-bold text-white truncate" title="${escapeHtml(p.name)}">
+                  ${escapeHtml(p.name)}
+                </h2>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span data-role="rank-badge" class="inline-flex items-center justify-center h-6 px-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap">
+                  Ready
+                </span>
+                <button
+                  type="button"
+                  data-action="delete"
+                  data-id="${p.id}"
+                  aria-label="Remove participant"
+                  title="Remove participant"
+                  class="w-7 h-7 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800 flex items-center justify-center transition cursor-pointer"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- SECTION 2 (MIDDLE ROW - Compact Inset Timing Details Box) -->
+            <div style="margin-top: 10px; padding: 10px; border-radius: 12px;" class="bg-slate-950 border border-slate-800/90">
+              <!-- Top Sub-Row: 2 Equal 50% Columns for START & END -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div class="min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">START</div>
+                  <div data-role="start-time" class="font-mono tabular-nums text-[13px] font-semibold text-slate-500 whitespace-nowrap">--:--:--.---</div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">END</div>
+                  <div data-role="end-time" class="font-mono tabular-nums text-[13px] font-semibold text-slate-500 whitespace-nowrap">--:--:--.---</div>
+                </div>
+              </div>
+
+              <!-- Bottom Sub-Row: Full-Width Divider + Clear DURATION Readout -->
+              <div class="mt-2 pt-2 border-t border-slate-800/90 flex items-baseline justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">DURATION</span>
+                <div class="flex items-baseline justify-end gap-1.5 min-w-0">
+                  <span data-role="duration-main" class="font-mono tabular-nums text-[18px] font-extrabold tracking-tight text-slate-500 whitespace-nowrap">00:00.000</span>
+                  <span data-role="duration-sec" class="font-mono tabular-nums text-[12px] font-medium text-slate-500 whitespace-nowrap">(0.000 s)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 3 (BOTTOM ROW - Action Buttons with Safe 28px Physical Gap) -->
+            <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between;">
+              <!-- Left Primary Action Button (Stationary START -> END -> COMPLETED) -->
+              <button
+                type="button"
+                data-role="primary-btn"
+                data-action="start"
+                data-id="${p.id}"
+                style="margin-right: 28px;"
+                class="${BASE_PRIMARY_BTN_CLASS} bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>START</span>
+              </button>
+
+              <!-- Far Right End Reset Button (Separated by 28px margin-right to prevent accidental taps) -->
+              <button
+                type="button"
+                data-action="reset"
+                data-id="${p.id}"
+                aria-label="Reset timer"
+                title="Reset timer"
+                style="width: 72px; height: 46px; flex-shrink: 0; border-radius: 12px;"
+                class="timer-action-btn bg-slate-800/80 hover:bg-slate-700 active:brightness-110 border border-slate-700 text-slate-300 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                <span class="text-[10px] font-semibold leading-none">Reset</span>
+              </button>
+            </div>
+
+          </article>
+        `).join('');
+
+        // Populate exact state into each newly created card
+        displayList.forEach(p => {
+          const cardEl = participantListEl.querySelector(`[data-card-id="${p.id}"]`);
+          if (cardEl) {
+            syncCardInPlace(cardEl, p, rankMap.get(p.id));
+          }
+        });
+
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+      }
+
+      // --- Timer Actions (Zero-Scroll-Jump In-Place Updates) ---
+      function startParticipant(id, capturedPerfNow, capturedDateNow) {
+        const p = state.participants.find(item => item.id === id);
+        if (!p || p.status !== 'idle') return;
+
+        const lockedScrollY = window.scrollY;
+        const nowPerf = typeof capturedPerfNow === 'number' ? capturedPerfNow : getNowMonotonic();
+        const nowEpoch = typeof capturedDateNow === 'number' ? capturedDateNow : Date.now();
+
+        p.status = 'running';
+        p.startPerf = nowPerf;
+        p.startEpoch = nowEpoch;
+        p.endEpoch = null;
+        p.durationMs = null;
+
+        saveState();
+
+        const cardEl = participantListEl.querySelector(`[data-card-id="${p.id}"]`);
+        if (cardEl) {
+          syncCardInPlace(cardEl, p, null);
+        }
+        updateHeaderControls();
+
+        if (window.scrollY !== lockedScrollY) {
+          window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
+        }
+      }
+
+      function stopParticipant(id, capturedPerfNow, capturedDateNow) {
+        const p = state.participants.find(item => item.id === id);
+        if (!p || p.status !== 'running') return;
+
+        const lockedScrollY = window.scrollY;
+        const nowPerf = typeof capturedPerfNow === 'number' ? capturedPerfNow : getNowMonotonic();
+        const nowEpoch = typeof capturedDateNow === 'number' ? capturedDateNow : Date.now();
+        const elapsed = Math.max(0, nowPerf - p.startPerf);
+
+        p.status = 'done';
+        p.endEpoch = nowEpoch;
+        p.durationMs = Math.round(elapsed);
+
+        saveState();
+        refreshAllCardsInPlace();
+
+        if (window.scrollY !== lockedScrollY) {
+          window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
+        }
+      }
+
+      async function resetParticipant(id) {
+        const p = state.participants.find(item => item.id === id);
+        if (!p) return;
+
+        if (p.status === 'idle' && p.startEpoch === null && p.durationMs === null) {
+          showToast(`${p.name} is already ready at 00:00.000`, 'info');
+          return;
+        }
+
+        const ok = await askConfirm(
+          'Reset Timer?',
+          `Reset timer for ${p.name}?`,
+          'Reset'
+        );
+        if (!ok) return;
+
+        p.status = 'idle';
+        p.startPerf = null;
+        p.startEpoch = null;
+        p.endEpoch = null;
+        p.durationMs = null;
+
+        saveState();
+        refreshAllCardsInPlace();
+        showToast(`Reset timer for ${p.name}`, 'info');
+      }
+
+      async function deleteParticipant(id) {
+        const p = state.participants.find(item => item.id === id);
+        if (!p) return;
+        const ok = await askConfirm(
+          'Delete Participant?',
+          `Delete "${p.name}" (#${p.serial}) from the list?`,
+          'Delete'
+        );
+        if (!ok) return;
+
+        state.participants = state.participants.filter(item => item.id !== id);
+        saveState();
+        syncSerialInput();
+        renderFullList();
+        showToast(`Removed ${p.name}`, 'info');
+      }
+
+      // --- Smooth 60fps Live Ticker (Clock + Running Stopwatches) ---
+      function animationLoop() {
+        const nowPerf = getNowMonotonic();
+        const nowEpoch = monotonicToEpoch(nowPerf);
+
+        liveClockEl.textContent = formatWallClock(nowEpoch);
+
+        for (let i = 0; i < state.participants.length; i++) {
+          const p = state.participants[i];
+          if (p.status === 'running') {
+            const cardEl = participantListEl.querySelector(`[data-card-id="${p.id}"]`);
+            if (cardEl) {
+              const elapsed = Math.max(0, nowPerf - p.startPerf);
+              const durEl = cardEl.querySelector('[data-role="duration-main"]');
+              const secEl = cardEl.querySelector('[data-role="duration-sec"]');
+              if (durEl) durEl.textContent = formatDuration(elapsed);
+              if (secEl) secEl.textContent = `(${formatDurationSeconds(elapsed)} s)`;
+            }
+          }
+        }
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      // --- Instant PointerDown Event Delegation (Captures exact millisecond on touch) ---
+      let lastPointerHandledTime = 0;
+
+      participantListEl.addEventListener('pointerdown', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn || btn.disabled) return;
+
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+
+        if (action === 'start' || action === 'stop') {
+          e.preventDefault();
+          dismissKeyboard();
+          const exactPerf = getNowMonotonic();
+          const exactDate = Date.now();
+          lastPointerHandledTime = exactPerf;
+
+          if (action === 'start') {
+            startParticipant(id, exactPerf, exactDate);
+          } else {
+            stopParticipant(id, exactPerf, exactDate);
+          }
+        } else {
+          dismissKeyboard();
+        }
+      });
+
+      // Click handler for keyboard accessibility & secondary Reset / Delete buttons
+      participantListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn || btn.disabled) return;
+
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+
+        if ((action === 'start' || action === 'stop') && (getNowMonotonic() - lastPointerHandledTime < 350)) {
+          return;
+        }
+
+        if (action === 'start') {
+          startParticipant(id, getNowMonotonic(), Date.now());
+        } else if (action === 'stop') {
+          stopParticipant(id, getNowMonotonic(), Date.now());
+        } else if (action === 'reset') {
+          resetParticipant(id);
+        } else if (action === 'delete') {
+          deleteParticipant(id);
+        }
+      });
+
+      // --- Add Participant Form Submission ---
+      addParticipantForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const serialVal = serialInput.value.trim() || getNextSerialNumber();
+        const nameVal = nameInput.value.trim();
+
+        if (!nameVal) {
+          nameInput.focus();
+          return;
+        }
+
+        state.participants.push({
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          serial: serialVal,
+          name: nameVal,
+          status: 'idle',
+          startEpoch: null,
+          endEpoch: null,
+          startPerf: null,
+          durationMs: null,
+          createdAt: Date.now()
+        });
+
+        saveState();
+        nameInput.value = '';
+        syncSerialInput();
+        dismissKeyboard();
+        renderFullList();
+        showToast(`Added ${nameVal} (#${serialVal})`, 'success');
+      });
+
+      // --- Header Title Persistence ---
+      // --- Rich Colorful Boxed Excel (.xlsx) Export with Full Page Setup ---
+      exportExcelBtn.addEventListener('click', async () => {
+        dismissKeyboard();
+        if (state.participants.length === 0) {
+          showToast('No participants to export!', 'warning');
+          return;
+        }
+
+        const rankMap = computeRanks();
+        const rankedList = getRankedParticipants();
+        const doneParticipants = rankedList.filter(p => p.status === 'done' && typeof p.durationMs === 'number');
+        const fastestParticipant = doneParticipants.length > 0 ? doneParticipants[0] : null;
+
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const rankRuleText = state.shortestFirst ? 'Fastest = 1st' : 'Longest = 1st';
+
+        const cleanTitle = (state.eventTitle || 'Event_Results')
+          .replace(/[\\/:*?"<>|]/g, '_')
+          .replace(/\s+/g, '_')
+          .slice(0, 40);
+        const dateStamp = now.toISOString().slice(0, 10);
+
+        if (typeof ExcelJS !== 'undefined') {
+          try {
+            const workbook = new ExcelJS.Workbook();
+            workbook.creator = 'VT Software';
+            workbook.created = now;
+
+            const ws = workbook.addWorksheet('Ranked Results', {
+              views: [{ showGridLines: true }]
+            });
+
+            // A4 Landscape Print & PDF Page Setup (Fits cleanly onto 1 page wide)
+            ws.pageSetup = {
+              paperSize: 9, // A4
+              orientation: 'landscape',
+              fitToPage: true,
+              fitToWidth: 1,
+              fitToHeight: 0,
+              horizontalCentered: true,
+              verticalCentered: false,
+              margins: {
+                left: 0.4,
+                right: 0.4,
+                top: 0.45,
+                bottom: 0.45,
+                header: 0.25,
+                footer: 0.25
+              },
+              printTitlesRow: '1:4'
+            };
+
+            ws.headerFooter = {
+              oddFooter: '&L&8VT Software&R&8Page &P of &N'
+            };
+
+            // Column Definitions & Widths
+            ws.columns = [
+              { key: 'rank', width: 13 },
+              { key: 'serial', width: 11 },
+              { key: 'name', width: 30 },
+              { key: 'start', width: 18 },
+              { key: 'end', width: 18 },
+              { key: 'durationFmt', width: 22 },
+              { key: 'durationSec', width: 17 }
+            ];
+
+            const darkNavyBorder = { style: 'medium', color: { argb: 'FF1E293B' } };
+            const thinGridBorder = { style: 'thin', color: { argb: 'FFCBD5E1' } };
+
+            // --- ROW 1: Main Title Banner (Merged A1:G1) ---
+            ws.mergeCells('A1:G1');
+            const titleCell = ws.getCell('A1');
+            titleCell.value = `${(state.eventTitle || 'PRESENTATION  TIMING').toUpperCase()} — OFFICIAL TIMING RESULTS`;
+            titleCell.font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
+            titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+            titleCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            ws.getRow(1).height = 36;
+
+            // --- ROW 2: Metadata Sub-Banner (Merged A2:G2) ---
+            ws.mergeCells('A2:G2');
+            const subCell = ws.getCell('A2');
+            subCell.value = `Date: ${dateStr}  |  Exported: ${timeStr}  |  Total: ${state.participants.length}  |  Completed: ${doneParticipants.length}  |  Order: ${rankRuleText}`;
+            subCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFE0F2FE' } };
+            subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF334155' } };
+            subCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            ws.getRow(2).height = 24;
+
+            // Box border around Rows 1-2 Banner
+            for (let c = 1; c <= 7; c++) {
+              ws.getRow(1).getCell(c).border = {
+                top: darkNavyBorder,
+                left: c === 1 ? darkNavyBorder : undefined,
+                right: c === 7 ? darkNavyBorder : undefined
+              };
+              ws.getRow(2).getCell(c).border = {
+                bottom: darkNavyBorder,
+                left: c === 1 ? darkNavyBorder : undefined,
+                right: c === 7 ? darkNavyBorder : undefined
+              };
+            }
+
+            // --- ROW 3: Clean Spacer Row ---
+            ws.getRow(3).height = 10;
+
+            // --- ROW 4: Vibrant Royal Blue Table Header ---
+            const headers = [
+              'RANK',
+              'SL. NO.',
+              'PARTICIPANT NAME',
+              'START TIME',
+              'END TIME',
+              'DURATION (MM:SS.mmm)',
+              'DURATION (SEC)'
+            ];
+            const headerRow = ws.getRow(4);
+            headerRow.height = 28;
+            headers.forEach((text, idx) => {
+              const cell = headerRow.getCell(idx + 1);
+              cell.value = text;
+              cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2563EB' } };
+              cell.alignment = { vertical: 'middle', horizontal: idx === 2 ? 'left' : 'center', wrapText: true };
+              cell.border = {
+                top: darkNavyBorder,
+                bottom: darkNavyBorder,
+                left: idx === 0 ? darkNavyBorder : thinGridBorder,
+                right: idx === 6 ? darkNavyBorder : thinGridBorder
+              };
+            });
+
+            // --- DATA ROWS (Row 5 onwards, strictly sorted 1st, 2nd, 3rd...) ---
+            rankedList.forEach((p, idx) => {
+              const rowNum = 5 + idx;
+              const row = ws.getRow(rowNum);
+              row.height = 24;
+
+              const rankInfo = rankMap.get(p.id);
+              const isDone = p.status === 'done' && typeof p.durationMs === 'number';
+              const rankNum = rankInfo?.rank || 0;
+
+              let rankDisplay = rankInfo ? rankInfo.ordinal : (p.status === 'running' ? 'Running' : 'Pending');
+              if (rankNum === 1) rankDisplay = `🥇 ${rankInfo.ordinal}`;
+              else if (rankNum === 2) rankDisplay = `🥈 ${rankInfo.ordinal}`;
+              else if (rankNum === 3) rankDisplay = `🥉 ${rankInfo.ordinal}`;
+
+              row.values = [
+                rankDisplay,
+                p.serial,
+                p.name,
+                formatWallClock(p.startEpoch),
+                formatWallClock(p.endEpoch),
+                isDone ? formatDuration(p.durationMs) : '--:--.---',
+                isDone ? Number(formatDurationSeconds(p.durationMs)) : null
+              ];
+
+              // Colorful Row Styling by Rank
+              let fillArgb = idx % 2 === 0 ? 'FFFFFFFF' : 'FFF8FAFC';
+              let textArgb = 'FF0F172A';
+              let isBoldRow = false;
+
+              if (rankNum === 1) {
+                fillArgb = 'FFFEF3C7'; // Soft Gold
+                textArgb = 'FF92400E'; // Dark Amber
+                isBoldRow = true;
+              } else if (rankNum === 2) {
+                fillArgb = 'FFE2E8F0'; // Cool Silver
+                textArgb = 'FF1E293B'; // Dark Slate
+                isBoldRow = true;
+              } else if (rankNum === 3) {
+                fillArgb = 'FFFFEDD5'; // Warm Bronze
+                textArgb = 'FF9A3412'; // Warm Brown
+                isBoldRow = true;
+              }
+
+              for (let c = 1; c <= 7; c++) {
+                const cell = row.getCell(c);
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
+                cell.font = {
+                  name: (c >= 4 && c <= 7) ? 'Consolas' : 'Calibri',
+                  size: 11,
+                  bold: isBoldRow || c === 1 || c === 6,
+                  color: { argb: textArgb }
+                };
+                cell.alignment = {
+                  vertical: 'middle',
+                  horizontal: c === 3 ? 'left' : (c === 7 ? 'right' : 'center')
+                };
+                if (c === 7 && isDone) {
+                  cell.numFmt = '0.000';
+                }
+                cell.border = {
+                  top: thinGridBorder,
+                  bottom: thinGridBorder,
+                  left: c === 1 ? darkNavyBorder : thinGridBorder,
+                  right: c === 7 ? darkNavyBorder : thinGridBorder
+                };
+              }
+            });
+
+            // --- SUMMARY FOOTER BOX ROW ---
+            const summaryRowNum = 5 + rankedList.length;
+            const summaryRow = ws.getRow(summaryRowNum);
+            summaryRow.height = 26;
+            ws.mergeCells(`A${summaryRowNum}:G${summaryRowNum}`);
+            const summaryCell = summaryRow.getCell(1);
+            const bestText = fastestParticipant
+              ? `${fastestParticipant.name} (#${fastestParticipant.serial}) — ${formatDuration(fastestParticipant.durationMs)} (${formatDurationSeconds(fastestParticipant.durationMs)} s)`
+              : 'N/A';
+            summaryCell.value = `SUMMARY:   Total Participants: ${state.participants.length}   |   Completed: ${doneParticipants.length}   |   1st Place: ${bestText}`;
+            summaryCell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF1E3A8A' } };
+            summaryCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+            summaryCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+            for (let c = 1; c <= 7; c++) {
+              summaryRow.getCell(c).border = {
+                top: darkNavyBorder,
+                bottom: darkNavyBorder,
+                left: c === 1 ? darkNavyBorder : undefined,
+                right: c === 7 ? darkNavyBorder : undefined
+              };
+            }
+
+            // --- Subtle VT Software Credit Row ---
+            const brandRowNum = summaryRowNum + 1;
+            const brandRow = ws.getRow(brandRowNum);
+            brandRow.height = 18;
+            ws.mergeCells(`A${brandRowNum}:G${brandRowNum}`);
+            const brandCell = brandRow.getCell(1);
+            brandCell.value = ' VT Soft';
+            brandCell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF64748B' } };
+            brandCell.alignment = { vertical: 'middle', horizontal: 'right' };
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], {
+              type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${cleanTitle}_${dateStamp}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+
+            showToast('Styled Excel (.xlsx) downloaded!', 'success');
+            return;
+          } catch (err) {
+            console.error('ExcelJS export failed, falling back to CSV:', err);
+          }
+        }
+
+        // Offline CSV Fallback (UTF-8 BOM for Malayalam support)
+        const headers = ['Rank', 'Serial No', 'Name', 'Start Time', 'End Time', 'Duration (MM:SS.mmm)', 'Duration (Seconds)'];
+        const csvRows = rankedList.map(p => {
+          const rankInfo = rankMap.get(p.id);
+          const isDone = p.status === 'done' && typeof p.durationMs === 'number';
+          return [
+            rankInfo ? rankInfo.ordinal : (p.status === 'running' ? 'Running' : 'Pending'),
+            p.serial,
+            p.name,
+            formatWallClock(p.startEpoch),
+            formatWallClock(p.endEpoch),
+            isDone ? formatDuration(p.durationMs) : '',
+            isDone ? formatDurationSeconds(p.durationMs) : ''
+          ];
+        });
+        const csvLines = [
+          headers.join(','),
+          ...csvRows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+        ];
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${cleanTitle}_${dateStamp}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported CSV file in ranked order!', 'success');
+      });
+
+      // --- Direct Colorful Boxed Print / Save PDF ---
+      printPdfBtn.addEventListener('click', () => {
+        dismissKeyboard();
+        if (state.participants.length === 0) {
+          showToast('No participants to print!', 'warning');
+          return;
+        }
+
+        const rankMap = computeRanks();
+        const rankedList = getRankedParticipants();
+        const doneParticipants = rankedList.filter(p => p.status === 'done' && typeof p.durationMs === 'number');
+        const fastestParticipant = doneParticipants.length > 0 ? doneParticipants[0] : null;
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const rankRuleText = state.shortestFirst ? 'Fastest = 1st' : 'Longest = 1st';
+
+        const rowsHtml = rankedList.map((p, idx) => {
+          const rankInfo = rankMap.get(p.id);
+          const isDone = p.status === 'done' && typeof p.durationMs === 'number';
+          const rankNum = rankInfo?.rank || 0;
+
+          let rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+          let rowColor = '#0f172a';
+          let fontWeight = '500';
+          let rankLabel = rankInfo ? rankInfo.ordinal : (p.status === 'running' ? 'Running' : 'Pending');
+
+          if (rankNum === 1) {
+            rowBg = '#fef3c7';
+            rowColor = '#92400e';
+            fontWeight = '700';
+            rankLabel = `🥇 ${rankInfo.ordinal}`;
+          } else if (rankNum === 2) {
+            rowBg = '#e2e8f0';
+            rowColor = '#1e293b';
+            fontWeight = '700';
+            rankLabel = `🥈 ${rankInfo.ordinal}`;
+          } else if (rankNum === 3) {
+            rowBg = '#ffedd5';
+            rowColor = '#9a3412';
+            fontWeight = '700';
+            rankLabel = `🥉 ${rankInfo.ordinal}`;
+          }
+
+          return `
+            <tr style="background:${rowBg}; color:${rowColor}; font-weight:${fontWeight};">
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:center; font-weight:700;">${escapeHtml(rankLabel)}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:center;">#${escapeHtml(p.serial)}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:left;">${escapeHtml(p.name)}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:center; font-family:monospace;">${formatWallClock(p.startEpoch)}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:center; font-family:monospace;">${formatWallClock(p.endEpoch)}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:center; font-family:monospace; font-weight:700;">${isDone ? formatDuration(p.durationMs) : '--:--.---'}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right; font-family:monospace;">${isDone ? formatDurationSeconds(p.durationMs) + ' s' : '-'}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const bestSummary = fastestParticipant
+          ? `${escapeHtml(fastestParticipant.name)} (#${escapeHtml(fastestParticipant.serial)}) — ${formatDuration(fastestParticipant.durationMs)} (${formatDurationSeconds(fastestParticipant.durationMs)} s)`
+          : 'N/A';
+
+        printReportArea.innerHTML = `
+          <div style="border:2px solid #1e293b; border-radius:8px; overflow:hidden; margin-bottom:14px;">
+            <div style="background:#1e293b; color:#ffffff; padding:14px 16px; text-align:center; font-size:18px; font-weight:800; letter-spacing:0.03em;">
+              ${escapeHtml((state.eventTitle || 'PRESENTATION  TIMING').toUpperCase())} — OFFICIAL TIMING RESULTS
+            </div>
+            <div style="background:#334155; color:#e0f2fe; padding:8px 14px; text-align:center; font-size:11px; font-weight:600;">
+              Date: ${dateStr} &nbsp;|&nbsp; Printed: ${timeStr} &nbsp;|&nbsp; Total: ${state.participants.length} &nbsp;|&nbsp; Completed: ${doneParticipants.length} &nbsp;|&nbsp; Order: ${rankRuleText}
+            </div>
+          </div>
+
+          <table style="width:100%; border-collapse:collapse; border:2px solid #1e293b; font-size:12px;">
+            <thead>
+              <tr style="background:#2563eb; color:#ffffff;">
+                <th style="border:1px solid #1e293b; padding:9px 8px; text-align:center;">RANK</th>
+                <th style="border:1px solid #1e293b; padding:9px 8px; text-align:center;">SL. NO.</th>
+                <th style="border:1px solid #1e293b; padding:9px 8px; text-align:left;">PARTICIPANT NAME</th>
+                <th style="border:1px solid #1e293b; padding:9px 8px; text-align:center;">START TIME</th>
+                <th style="border:1px solid #1e293b; padding:9px 8px; text-align:center;">END TIME</th>
+                <th style="border:1px solid #1e293b; padding:9px 8px; text-align:center;">DURATION</th>
+                <th style="border:1px solid #1e293b; padding:9px 8px; text-align:right;">SECONDS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+            <tfoot>
+              <tr style="background:#eff6ff; color:#1e3a8a; font-weight:700;">
+                <td colspan="7" style="border-top:2px solid #1e293b; padding:9px 12px; text-align:center; font-size:11.5px;">
+                  SUMMARY: &nbsp; Total: ${state.participants.length} &nbsp;|&nbsp; Completed: ${doneParticipants.length} &nbsp;|&nbsp; 1st Place: ${bestSummary}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div style="margin-top:10px; text-align:right; font-size:10px; color:#64748b; font-style:italic;">
+            Generated by VT Software
+          </div>
+        `;
+
+        window.print();
+      });
+
+      // --- Clear All Data ---
+      clearAllBtn.addEventListener('click', async () => {
+        if (state.participants.length === 0) {
+          showToast('List is already empty.', 'info');
+          return;
+        }
+        const ok = await askConfirm(
+          'Clear All Records?',
+          'This will delete all participants and recorded times for a new session.',
+          'Clear All'
+        );
+        if (!ok) return;
+
+        state.participants = [];
+        state.sortByRank = false;
+        saveState();
+        syncSerialInput();
+        renderFullList();
+        showToast('All records cleared.', 'info');
+      });
+
+      // --- Initialize App ---
+      loadState();
+      eventTitleInput.value = state.eventTitle;
+      syncSerialInput();
+      renderFullList();
+      requestAnimationFrame(animationLoop);
+    })();
+  </script>
+</body>
+</html>
