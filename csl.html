@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cochin Shipyard Work Management System</title>
+  <!-- SheetJS for Excel Upload & Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- PDF.js for Piece Table PDF Reading -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-light: #1e6bb8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 78px; }
+
+    /* Header */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 0.9rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.2px; flex: 1; }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+    .header-search-btn {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    header .date-box input {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
+      padding: 5px 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      outline: none;
+      max-width: 128px;
+    }
+    header .date-box input::-webkit-calendar-picker-indicator { filter: invert(1); }
+
+    /* Main Container */
+    main { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    /* Cards & Summary */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-box .val { font-size: 1.25rem; font-weight: 800; }
+    .stat-box .lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-top: 2px; }
+
+    /* Controls & Inputs */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    input[type="text"], input[type="number"], input[type="month"], select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary-light); }
+    .flex-1 { flex: 1; min-width: 140px; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    /* Attendance Rows */
+    .att-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .att-info .name { font-weight: 700; font-size: 0.94rem; }
+    .att-info .meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .att-btns { display: flex; gap: 6px; }
+    .att-toggle {
+      width: 68px;
+      padding: 8px 0;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .att-toggle.active-p { background: var(--green); color: #fff; border-color: var(--green); }
+    .att-toggle.active-l { background: var(--red); color: #fff; border-color: var(--red); }
+
+    /* Chips & Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-progress { background: var(--amber-bg); color: var(--amber); }
+    .badge-done { background: var(--green-bg); color: var(--green); }
+    .badge-type { background: #e0f2fe; color: #0369a1; }
+    .badge-idle { background: #e2e8f0; color: #475569; }
+
+    .qty-badge {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-left: 4px;
+    }
+    .qty-badge-green {
+      display: inline-block;
+      background: var(--green);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .worker-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .worker-chip.leave-warn {
+      background: var(--red-bg);
+      border-color: #fecaca;
+      color: var(--red);
+      text-decoration: line-through;
+    }
+    .worker-chip.free-chip {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .worker-chip .rm-x {
+      cursor: pointer;
+      font-weight: 800;
+      color: #dc2626;
+      padding: 0 2px;
+    }
+
+    /* Work Cards */
+    .work-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .work-title { font-size: 0.96rem; font-weight: 800; color: var(--primary); line-height: 1.35; }
+    .work-meta { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
+    .len-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: var(--text);
+    }
+    .work-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .history-box {
+      margin-top: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+    }
+    .history-box div { margin-bottom: 4px; }
+    .history-box div:last-child { margin-bottom: 0; }
+
+    /* Piece Table Multi-Select Part List */
+    .part-select-list {
+      max-height: 185px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .part-option {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.83rem;
+      gap: 8px;
+    }
+    .part-option:last-child { border-bottom: none; }
+    .part-option label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
+    .part-option input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--primary); }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .summary-strip .s-val { font-size: 0.88rem; font-weight: 800; color: var(--primary); }
+    .summary-strip .s-lbl { font-size: 0.66rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+
+    /* Catalog Cross-Check Box */
+    .catalog-summary {
+      margin-top: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: var(--text);
+    }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 60;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    nav.bottom-nav button {
+      background: none;
+      border: none;
+      padding: 10px 4px 12px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    nav.bottom-nav button.active { color: var(--primary); border-top: 3px solid var(--primary); padding-top: 7px; }
+    nav.bottom-nav .ico { font-size: 1.15rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+    .modal h2 { font-size: 1.02rem; margin-bottom: 12px; color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .full-span { grid-column: 1 / -1; }
+
+    .picker-search { margin-bottom: 6px; }
+    .picker-list { max-height: 190px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; }
+    .picker-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 6px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+    .picker-item:last-child { border-bottom: none; }
+    .picker-item label { display: flex; align-items: center; gap: 8px; cursor: pointer; width: 100%; font-size: 0.85rem; font-weight: 600; }
+    .picker-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    .section-title { font-size: 0.9rem; font-weight: 800; color: var(--text); margin: 14px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+    .empty-state { text-align: center; padding: 26px 16px; color: var(--muted); font-size: 0.88rem; }
+    .toast {
+      position: fixed;
+      bottom: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: none;
+      z-index: 200;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    @media (max-width: 560px) {
+      .stats-grid, .summary-strip { grid-template-columns: repeat(2, 1fr); }
+      .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Cochin Shipyard Work Management System</h1>
+  <div class="header-right">
+    <button class="header-search-btn" onclick="openJobSearchModal()">🔍 Job Search</button>
+    <div class="date-box">
+      <input type="date" id="globalDate" />
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: ATTENDANCE ==================== -->
+  <section id="tab-attendance" class="tab-section active">
+    <div class="stats-grid">
+      <div class="stat-box"><div class="val" id="attTotal">0</div><div class="lbl">Total Staff</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--green)" id="attPresent">0</div><div class="lbl">Present</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--red)" id="attLeave">0</div><div class="lbl">Leave</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--muted)" id="attUnmarked">0</div><div class="lbl">Unmarked</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="attSearch" class="flex-1" placeholder="Search name, NSC1 code, or desig..." />
+      <button class="btn btn-green btn-sm" onclick="markAllPresent()">✓ Mark All Present</button>
+      <button class="btn btn-outline btn-sm" onclick="clearDayAttendance()">Clear</button>
+    </div>
+
+    <div id="attendanceList"></div>
+  </section>
+
+  <!-- ==================== TAB 2: WORK ALLOTMENT ==================== -->
+  <section id="tab-allotment" class="tab-section">
+    <!-- Live Gang & Work Status Dashboard -->
+    <div class="stats-grid">
+      <div class="stat-box"><div class="val" style="color:var(--primary)" id="dashWorking">0</div><div class="lbl">Working</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--green)" id="dashIdle">0</div><div class="lbl">Idle (Free)</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--amber)" id="dashInProcess">0</div><div class="lbl">In Process</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--green)" id="dashCompleted">0</div><div class="lbl">Completed</div></div>
+    </div>
+
+    <!-- Allot Actions & Idle Workers -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div style="font-weight:800; font-size:0.92rem;">Idle / Unassigned Today (<span id="freeCount">0</span>)</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-green btn-sm" onclick="openPieceAllotModal()">+ Allot from Piece Table</button>
+          <button class="btn btn-primary btn-sm" onclick="openWorkModal()">+ Manual Work</button>
+        </div>
+      </div>
+      <div class="chip-wrap" id="freeWorkersList"></div>
+    </div>
+
+    <div class="section-title">
+      <span>In Process Works</span>
+      <span id="activeWorksCount" class="badge badge-progress">0 Jobs</span>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="allotSearch" class="flex-1" placeholder="Search Ship, Main/Sub Assy, Part..." />
+    </div>
+    <div id="allotmentWorksList"></div>
+  </section>
+
+  <!-- ==================== TAB 3: ALL WORKS & STATUS ==================== -->
+  <section id="tab-works" class="tab-section">
+    <div class="stats-grid">
+      <div class="stat-box"><div class="val" id="wStatTotal">0</div><div class="lbl">Shown Jobs</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--amber)" id="wStatProg">0</div><div class="lbl">In Process</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--green)" id="wStatDone">0</div><div class="lbl">Completed</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--primary)" id="wStatTon">0</div><div class="lbl">Total Tons</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="workSearch" class="flex-1" placeholder="Search Ship, Assy, Part, Location..." />
+      <select id="workStatusFilter" style="width:auto; min-width:115px;">
+        <option value="ALL">All Status</option>
+        <option value="In Progress">In Process</option>
+        <option value="Completed">Completed</option>
+      </select>
+      <select id="workPeriodFilter" style="width:auto; min-width:115px;">
+        <option value="ALL">All Time</option>
+        <option value="TODAY">Today</option>
+        <option value="WEEK">This Week</option>
+        <option value="MONTH">This Month</option>
+      </select>
+    </div>
+
+    <div id="allWorksList"></div>
+  </section>
+
+  <!-- ==================== TAB 4: STAFF, PIECE TABLE & REPORTS ==================== -->
+  <section id="tab-staff" class="tab-section">
+    <!-- Piece Table Backend Catalog -->
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">
+        <span>Piece Table Backend Catalog</span>
+        <span class="badge badge-type" id="ptCatalogCount">0 Parts</span>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+        Supports all 3 CSL Piece Table / Part List formats in <b>Excel (.xlsx/.xls)</b> and <b>Digital PDF (.pdf)</b>. Parts stay in the backend catalog until allotted.
+      </p>
+      <div class="toolbar" style="margin-bottom:0;">
+        <button class="btn btn-green btn-sm" onclick="document.getElementById('pieceTableInput').click()">⬆ Upload Piece Table (Excel / PDF)</button>
+        <input type="file" id="pieceTableInput" accept=".xlsx,.xls,.csv,.pdf" style="display:none;" onchange="handlePieceTableUpload(event)" />
+        <button class="btn btn-red btn-sm" onclick="clearPieceTable()">Clear Catalog</button>
+      </div>
+      <div id="ptCatalogSummaryBox" class="catalog-summary" style="display:none;"></div>
+    </div>
+
+    <!-- Excel Reports -->
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">Excel Reports</div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="form-group">
+          <label>Work Report Filter</label>
+          <select id="exportWorkFilter">
+            <option value="ALL">All Works</option>
+            <option value="In Progress">In Process Only</option>
+            <option value="Completed">Completed Only</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-green" style="width:100%;" onclick="exportWorksExcel()">⬇ Export Work Report (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Monthly Attendance Register</label>
+          <input type="month" id="exportAttMonth" />
+        </div>
+        <div class="form-group" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-primary" style="width:100%;" onclick="exportAttendanceExcel()">⬇ Export Attendance (.xlsx)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Staff Upload & Add -->
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">Staff Management (<span id="staffTotalBadge">0</span>)</div>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('staffExcelInput').click()">⬆ Upload Staff Excel</button>
+        <input type="file" id="staffExcelInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleStaffExcelUpload(event)" />
+        <button class="btn btn-outline btn-sm" onclick="downloadSampleStaffExcel()">⬇ Sample Template</button>
+        <button class="btn btn-red btn-sm" onclick="clearStaffList()">Clear Staff</button>
+      </div>
+
+      <div class="form-grid" style="margin-top:10px;">
+        <div class="form-group"><label>NSC1 / Emp Code</label><input type="text" id="newEmpCode" placeholder="e.g. 3690" /></div>
+        <div class="form-group"><label>Name</label><input type="text" id="newEmpName" placeholder="e.g. RAJEEV TS" /></div>
+        <div class="form-group"><label>Desig</label><input type="text" id="newEmpDesig" placeholder="e.g. WE, FE, OAW, ASP.OA.W" /></div>
+        <div class="form-group" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-green" style="width:100%;" onclick="addStaffManual()">+ Add Worker</button>
+        </div>
+      </div>
+
+      <div id="staffListContainer" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- Backup & Restore -->
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">Data Backup & Restore (Local Storage)</div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+        Data is saved locally on this device. Export a JSON backup regularly to keep your records safe or transfer to another device.
+      </p>
+      <div class="toolbar" style="margin-bottom:0;">
+        <button class="btn btn-outline btn-sm" onclick="exportJSONBackup()">⬇ Download JSON Backup</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('jsonRestoreInput').click()">⬆ Restore JSON</button>
+        <input type="file" id="jsonRestoreInput" accept=".json" style="display:none;" onchange="handleJSONRestore(event)" />
+        <button class="btn btn-red btn-sm" onclick="resetAllData()">Reset All Data</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="active" onclick="switchTab('attendance', this)"><span class="ico">📋</span>Attendance</button>
+  <button onclick="switchTab('allotment', this)"><span class="ico">👷</span>Allotment</button>
+  <button onclick="switchTab('works', this)"><span class="ico">🚢</span>Works</button>
+  <button onclick="switchTab('staff', this)"><span class="ico">⚙️</span>Staff & Excel</button>
+</nav>
+
+<!-- ==================== MODAL: GLOBAL JOB SEARCH ==================== -->
+<div class="modal-backdrop" id="jobSearchModal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin-bottom:0;">🔍 Global Job Status Search</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('jobSearchModal')">Close</button>
+    </div>
+    <input type="text" id="globalJobSearchInput" placeholder="Search Ship, Main Assy, Sub Assy, Part, or Worker..." oninput="renderGlobalJobSearch()" style="margin-bottom:10px;" />
+    <div id="globalJobSearchResults" style="max-height:60vh; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: ALLOT FROM PIECE TABLE (MULTI-SELECT) ==================== -->
+<div class="modal-backdrop" id="pieceAllotModal">
+  <div class="modal">
+    <h2>Allot Work from Piece Table</h2>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>1. Ship No.</label>
+        <select id="ptShipSelect" onchange="onPtShipChange()"></select>
+      </div>
+      <div class="form-group">
+        <label>2. Main Assembly</label>
+        <select id="ptMainSelect" onchange="onPtMainChange()"></select>
+      </div>
+      <div class="form-group">
+        <label>3. Sub Assembly</label>
+        <select id="ptSubSelect" onchange="onPtSubChange()"></select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <label style="margin-bottom:0;">4. Parts (<span id="ptSelectedCount">0</span> / <span id="ptPartCount">0</span> selected)</label>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:0.72rem;" onclick="toggleAllPtParts(true)">Select All</button>
+          <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:0.72rem;" onclick="toggleAllPtParts(false)">Clear</button>
+        </div>
+      </div>
+      <div class="part-select-list" id="ptPartsList"></div>
+    </div>
+
+    <!-- Auto-Calculated Totals for Selected Parts -->
+    <div class="summary-strip">
+      <div><div class="s-val" id="ptTotLen">0 mm</div><div class="s-lbl">Total Len</div></div>
+      <div><div class="s-val" id="ptTotFit">0 mm</div><div class="s-lbl">Fit-up (1x)</div></div>
+      <div><div class="s-val" id="ptTotWeld">0 mm</div><div class="s-lbl">Weld (2x)</div></div>
+      <div><div class="s-val" id="ptTotWt">0 MT</div><div class="s-lbl">Total Wt</div></div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Work Type</label>
+        <select id="ptWorkType">
+          <option value="Fitting">Fitting</option>
+          <option value="Welding">Welding</option>
+          <option value="Gas Cutting">Gas Cutting</option>
+          <option value="Grinding">Grinding</option>
+          <option value="Dry Survey">Dry Survey</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Extra / Manual Length (mm)</label>
+        <input type="number" step="1" id="ptExtraLen" placeholder="Add if parts have no len" oninput="updatePtTotals()" />
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" id="ptLocation" placeholder="Bay / Yard" />
+      </div>
+      <div class="form-group">
+        <label>Remarks</label>
+        <input type="text" id="ptRemarks" placeholder="Notes..." />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>5. Assign Team (Present Today)</label>
+      <input type="text" class="picker-search" id="ptWorkerSearch" placeholder="Search worker by name, NSC1, desig..." oninput="filterPicker(this, 'ptWorkerPicker')" />
+      <div class="picker-list" id="ptWorkerPicker"></div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button class="btn btn-outline" onclick="closeModal('pieceAllotModal')">Cancel</button>
+      <button class="btn btn-green" onclick="confirmPieceAllotment()">✓ Start & Allot Work</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: CREATE / EDIT MANUAL WORK ==================== -->
+<div class="modal-backdrop" id="workModal">
+  <div class="modal">
+    <h2 id="workModalTitle">New Work Entry</h2>
+    <input type="hidden" id="editWorkId" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Ship No. *</label>
+        <input type="text" id="wShipNo" placeholder="e.g. BY.0531" />
+      </div>
+      <div class="form-group">
+        <label>Unit / Assy Name *</label>
+        <input type="text" id="wUnitName" placeholder="e.g. DK01A / FR66A1" />
+      </div>
+      <div class="form-group">
+        <label>Part Name *</label>
+        <input type="text" id="wPartName" placeholder="e.g. F1 / T1 / W1" />
+      </div>
+      <div class="form-group">
+        <label>Work Type</label>
+        <select id="wWorkType">
+          <option value="Fitting">Fitting</option>
+          <option value="Welding">Welding</option>
+          <option value="Gas Cutting">Gas Cutting</option>
+          <option value="Grinding">Grinding</option>
+          <option value="Dry Survey">Dry Survey</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Length (mm) <small>(1x Fit-up, 2x Weld)</small></label>
+        <input type="number" step="1" id="wLengthMm" placeholder="e.g. 505" />
+      </div>
+      <div class="form-group">
+        <label>Weight / Tonnage (MT)</label>
+        <input type="number" step="0.001" id="wTonnage" placeholder="e.g. 0.05" />
+      </div>
+      <div class="form-group">
+        <label>Total Qty</label>
+        <input type="number" min="1" step="1" id="wQty" value="1" />
+      </div>
+      <div class="form-group">
+        <label>Completed Qty</label>
+        <input type="number" min="0" step="1" id="wCompletedQty" value="0" />
+      </div>
+      <div class="form-group full-span">
+        <label>Storage / Yard Location</label>
+        <input type="text" id="wLocation" placeholder="e.g. Hull Shop Bay 3" />
+      </div>
+      <div class="form-group full-span">
+        <label>Remarks</label>
+        <textarea id="wRemarks" rows="2" placeholder="Any notes, pending items, or instructions..."></textarea>
+      </div>
+      <div class="form-group full-span" id="modalWorkerPickerGroup">
+        <label>Assign Present Workers (Select one or multiple)</label>
+        <input type="text" class="picker-search" id="modalWorkerSearch" placeholder="Search worker by name, NSC1, desig..." oninput="filterPicker(this, 'modalWorkerPicker')" />
+        <div class="picker-list" id="modalWorkerPicker"></div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal('workModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveWork()">Save Work</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: ASSIGN WORKERS TO EXISTING WORK ==================== -->
+<div class="modal-backdrop" id="assignModal">
+  <div class="modal">
+    <h2>Assign / Edit Workers for Today</h2>
+    <p id="assignWorkLabel" style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;"></p>
+    <input type="hidden" id="assignWorkId" />
+    <input type="text" class="picker-search" id="assignWorkerSearch" placeholder="Search worker by name, NSC1, desig..." oninput="filterPicker(this, 'assignWorkerPicker')" />
+    <div class="picker-list" id="assignWorkerPicker"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal('assignModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAssignedWorkers()">Update Team</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: COMPLETE / UPDATE PROGRESS ==================== -->
+<div class="modal-backdrop" id="completeModal">
+  <div class="modal">
+    <h2 id="completeModalTitle">Complete Work</h2>
+    <p id="completeWorkLabel" style="font-size:0.86rem; font-weight:600; margin-bottom:12px;"></p>
+    <input type="hidden" id="completeWorkId" />
+    <div class="form-grid">
+      <div class="form-group" id="compQtyGroup">
+        <label id="compQtyLabel">Completed Qty</label>
+        <input type="number" min="1" step="1" id="compQtyInput" />
+      </div>
+      <div class="form-group">
+        <label>Length (mm) <small>(Enter if missing)</small></label>
+        <input type="number" step="1" id="compLengthMm" placeholder="Enter length in mm" />
+      </div>
+      <div class="form-group full-span">
+        <label>Storage / Yard Location</label>
+        <input type="text" id="compLocation" placeholder="Where is the part stored?" />
+      </div>
+      <div class="form-group full-span">
+        <label>Completion / Progress Remarks</label>
+        <textarea id="compRemarks" rows="2" placeholder="Remarks..."></textarea>
+      </div>
+    </div>
+    <p id="compInfoNote" style="font-size:0.78rem; color:var(--muted); margin-bottom:12px;">
+      Completion Date & Time will be automatically stamped when all pieces are completed.
+    </p>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn btn-outline" onclick="closeModal('completeModal')">Cancel</button>
+      <button class="btn btn-green" onclick="confirmCompleteWork()">✓ Save / Complete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Configure PDF.js worker if loaded
+  if (typeof pdfjsLib !== 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  // ==================== STATE & STORAGE (Firebase-Ready Structure) ====================
+  const STORAGE_KEY = 'csl_ae_manager_v1';
+
+  let DB = {
+    staff: [],      // { id, empCode, name, desig }
+    attendance: {}, // { 'YYYY-MM-DD': { staffId: 'P' | 'L' } }
+    pieceTable: [], // Backend catalog: { id, shipNo, mainAssy, subAssy, partName, lengthMm, tonnage, qty, dim }
+    works: []       // Active/Completed jobs only
+  };
+
+  let currentSubParts = [];
+
+  function loadDB() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        DB.staff = (parsed.staff || []).map(s => ({
+          id: s.id,
+          empCode: s.empCode || '-',
+          name: s.name || '',
+          desig: s.desig !== undefined ? s.desig : (s.trade || '')
+        }));
+        DB.attendance = parsed.attendance || {};
+        DB.pieceTable = parsed.pieceTable || [];
+        DB.works = (parsed.works || []).map(w => ({
+          ...w,
+          qty: Number(w.qty) || 1,
+          completedQty: Number(w.completedQty) || (w.status === 'Completed' ? (Number(w.qty) || 1) : 0),
+          lengthMm: Number(w.lengthMm) || 0,
+          workType: w.workType === 'Fabrication' ? 'Dry Survey' : (w.workType || 'Fitting')
+        }));
+      }
+    } catch (e) {
+      console.error('Failed to load DB', e);
+    }
+  }
+
+  function saveDB() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+  }
+
+  // ==================== HELPERS ====================
+  function getLocalToday() {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function getNowTimestamp() {
+    const d = new Date();
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${dd}-${mm}-${yyyy} ${hh}:${min}`;
+  }
+
+  function parseTimestampToDateObj(ts) {
+    if (!ts) return null;
+    const m = String(ts).match(/^(\d{2})-(\d{2})-(\d{4})/);
+    if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    const d = new Date(ts);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function matchesPeriod(work, period) {
+    if (period === 'ALL') return true;
+    const refTs = (work.status === 'Completed' && work.completedDate) ? work.completedDate : work.startDate;
+    const dt = parseTimestampToDateObj(refTs);
+    if (!dt) return true;
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (period === 'TODAY') return dt.getTime() === todayStart.getTime();
+    if (period === 'WEEK') {
+      const weekAgo = new Date(todayStart);
+      weekAgo.setDate(weekAgo.getDate() - 6);
+      return dt >= weekAgo && dt <= todayStart;
+    }
+    if (period === 'MONTH') {
+      return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+    }
+    return true;
+  }
+
+  function selectedDate() {
+    return document.getElementById('globalDate').value || getLocalToday();
+  }
+
+  function esc(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+  }
+
+  function cleanCellText(val) {
+    return String(val ?? '').replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.style.display = 'none', 2800);
+  }
+
+  function getStaffById(id) {
+    return DB.staff.find(s => s.id === id);
+  }
+
+  function getPresentStaffIds(date) {
+    const dayAtt = DB.attendance[date] || {};
+    return DB.staff.filter(s => dayAtt[s.id] === 'P').map(s => s.id);
+  }
+
+  function formatPartNameHtml(w) {
+    const qty = Number(w.qty) || 1;
+    const done = Number(w.completedQty) || 0;
+    if (qty <= 1) return esc(w.partName);
+    if (done > 0) {
+      return `${esc(w.partName)} <span class="qty-badge-green">${qty}/${done}</span>`;
+    }
+    return `${esc(w.partName)} <span class="qty-badge">(${qty})</span>`;
+  }
+
+  function renderLengthBar(w) {
+    const len = Number(w.lengthMm) || 0;
+    const qty = Number(w.qty) || 1;
+    const done = Number(w.completedQty) || 0;
+    if (len <= 0) {
+      return `<div class="len-bar"><span>Length: <b style="color:var(--amber);">Not set</b> (Tap Edit or Complete to enter)</span></div>`;
+    }
+    const fitTotal = len * qty;
+    const weldTotal = len * 2 * qty;
+    const doneInfo = (qty > 1 && done > 0)
+      ? `<span>Done Fit-up: <b style="color:var(--green)">${len * done} mm</b> | Done Weld: <b style="color:var(--green)">${len * 2 * done} mm</b></span>`
+      : '';
+    return `
+      <div class="len-bar">
+        <span>Length: <b>${len} mm</b>${qty > 1 ? ` × ${qty}` : ''}</span>
+        <span>Fit-up (1x): <b>${fitTotal} mm</b></span>
+        <span>Welding (2x): <b>${weldTotal} mm</b></span>
+        ${doneInfo}
+      </div>
+    `;
+  }
+
+  function getWorkWorkersForDate(work, date) {
+    const dayAtt = DB.attendance[date] || {};
+    if (work.dailyLogs && work.dailyLogs[date]) {
+      return work.dailyLogs[date];
+    }
+    if (work.status === 'In Progress') {
+      return (work.assignedWorkers || []).filter(id => dayAtt[id] === 'P');
+    }
+    return [];
+  }
+
+  function filterPicker(inputEl, listId) {
+    const q = (inputEl.value || '').toLowerCase();
+    const items = document.querySelectorAll(`#${listId} .picker-item`);
+    items.forEach(item => {
+      const hay = (item.getAttribute('data-search') || '').toLowerCase();
+      item.style.display = hay.includes(q) ? 'flex' : 'none';
+    });
+  }
+
+  // ==================== NAVIGATION ====================
+  function switchTab(tabName, btn) {
+    document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelectorAll('nav.bottom-nav button').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderAll();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  // ==================== RENDER ALL ====================
+  function renderAll() {
+    renderAttendance();
+    renderAllotment();
+    renderAllWorks();
+    renderStaffList();
+    renderCatalogSummary();
+  }
+
+  function renderCatalogSummary() {
+    document.getElementById('ptCatalogCount').textContent = `${DB.pieceTable.length} Parts`;
+    const box = document.getElementById('ptCatalogSummaryBox');
+    if (DB.pieceTable.length === 0) {
+      box.style.display = 'none';
+      return;
+    }
+    const byShip = {};
+    DB.pieceTable.forEach(p => {
+      if (!byShip[p.shipNo]) byShip[p.shipNo] = { entries: 0, qty: 0, wt: 0, mains: new Set() };
+      byShip[p.shipNo].entries += 1;
+      byShip[p.shipNo].qty += (Number(p.qty) || 1);
+      byShip[p.shipNo].wt += (Number(p.tonnage) || 0);
+      byShip[p.shipNo].mains.add(p.mainAssy);
+    });
+    box.style.display = 'block';
+    box.innerHTML = `<div style="font-weight:700; color:var(--primary); margin-bottom:4px;">Uploaded Piece Table Cross-Check:</div>` +
+      Object.entries(byShip).map(([ship, s]) =>
+        `<div><b>${esc(ship)}:</b> ${s.mains.size} Main Assy • ${s.entries} Part Rows • Total Qty: <b>${s.qty}</b> • Total Wt: <b>${s.wt.toFixed(2)} MT</b></div>`
+      ).join('');
+  }
+
+  // ==================== GLOBAL JOB SEARCH MODAL ====================
+  function openJobSearchModal() {
+    document.getElementById('globalJobSearchInput').value = '';
+    renderGlobalJobSearch();
+    document.getElementById('jobSearchModal').classList.add('open');
+    setTimeout(() => document.getElementById('globalJobSearchInput').focus(), 100);
+  }
+
+  function renderGlobalJobSearch() {
+    const q = (document.getElementById('globalJobSearchInput').value || '').trim().toLowerCase();
+    const box = document.getElementById('globalJobSearchResults');
+
+    if (!q) {
+      box.innerHTML = `<div class="empty-state">Type Ship No., Main Assy, Sub Assy, Part Name, or Worker Name to check job status.</div>`;
+      return;
+    }
+
+    const matchedWorks = DB.works.filter(w => {
+      const workerNames = (w.assignedWorkers || []).map(id => (getStaffById(id)?.name || '')).join(' ');
+      const hay = `${w.shipNo} ${w.unitName} ${w.partName} ${w.workType} ${w.location} ${w.remarks} ${workerNames}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    const matchedCatalog = DB.pieceTable.filter(p => {
+      const hay = `${p.shipNo} ${p.mainAssy} ${p.subAssy} ${p.partName} ${p.dim}`.toLowerCase();
+      return hay.includes(q);
+    }).slice(0, 30);
+
+    let html = '';
+
+    if (matchedWorks.length > 0) {
+      html += `<div style="font-size:0.78rem; font-weight:800; color:var(--primary); margin:6px 0;">ACTIVE / COMPLETED JOBS (${matchedWorks.length})</div>`;
+      html += matchedWorks.map(w => {
+        const stBadge = w.status === 'Completed'
+          ? `<span class="badge badge-done">Completed</span>`
+          : `<span class="badge badge-progress">In Process</span>`;
+        const team = (w.assignedWorkers || []).map(id => getStaffById(id)?.name || '').filter(Boolean).join(', ');
+        return `
+          <div class="card" style="padding:10px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+              <div style="font-weight:700; font-size:0.86rem; color:var(--primary);">${esc(w.shipNo)} • ${esc(w.unitName)} • ${formatPartNameHtml(w)}</div>
+              ${stBadge}
+            </div>
+            <div class="work-meta" style="margin-top:4px;">
+              Type: <b>${esc(w.workType)}</b> | Wt: <b>${w.tonnage || 0} MT</b> | Len: <b>${w.lengthMm || 0} mm</b> | Loc: <b>${esc(w.location || '-')}</b>
+            </div>
+            <div class="work-meta">
+              Start: ${esc(w.startDate)} ${w.completedDate ? `| Done: <b>${esc(w.completedDate)}</b>` : ''}
+            </div>
+            ${team ? `<div class="work-meta">Team: <b>${esc(team)}</b></div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    if (matchedCatalog.length > 0) {
+      html += `<div style="font-size:0.78rem; font-weight:800; color:var(--muted); margin:10px 0 6px;">IN PIECE TABLE CATALOG (${matchedCatalog.length}${matchedCatalog.length === 30 ? '+' : ''})</div>`;
+      html += matchedCatalog.map(p => {
+        const unit = p.subAssy ? `${p.mainAssy} / ${p.subAssy}` : p.mainAssy;
+        return `
+          <div class="card" style="padding:9px; margin-bottom:6px; background:#f8fafc;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div style="font-weight:700; font-size:0.84rem;">${esc(p.shipNo)} • ${esc(unit)} • ${esc(p.partName)}${p.qty > 1 ? ` (${p.qty})` : ''}</div>
+              <span class="badge badge-idle">Not Started</span>
+            </div>
+            <div class="work-meta">Len: ${p.lengthMm || 0} mm | Wt: ${p.tonnage} MT ${p.dim ? `| Dim: ${esc(p.dim)}` : ''}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    if (!html) {
+      html = `<div class="empty-state">No matching jobs or parts found for "${esc(q)}".</div>`;
+    }
+
+    box.innerHTML = html;
+  }
+
+  // ==================== TAB 1: ATTENDANCE ====================
+  function renderAttendance() {
+    const date = selectedDate();
+    const dayAtt = DB.attendance[date] || {};
+    const q = (document.getElementById('attSearch').value || '').toLowerCase();
+
+    let pCount = 0, lCount = 0;
+    DB.staff.forEach(s => {
+      if (dayAtt[s.id] === 'P') pCount++;
+      else if (dayAtt[s.id] === 'L') lCount++;
+    });
+
+    document.getElementById('attTotal').textContent = DB.staff.length;
+    document.getElementById('attPresent').textContent = pCount;
+    document.getElementById('attLeave').textContent = lCount;
+    document.getElementById('attUnmarked').textContent = DB.staff.length - pCount - lCount;
+
+    const list = document.getElementById('attendanceList');
+    if (DB.staff.length === 0) {
+      list.innerHTML = `<div class="card empty-state">No staff added yet. Go to <b>Staff & Excel</b> tab to upload your Excel sheet or add workers.</div>`;
+      return;
+    }
+
+    const filtered = DB.staff.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      s.empCode.toLowerCase().includes(q) ||
+      (s.desig || '').toLowerCase().includes(q)
+    );
+
+    list.innerHTML = filtered.map((s, idx) => {
+      const st = dayAtt[s.id] || '';
+      return `
+        <div class="att-row">
+          <div class="att-info">
+            <div class="name">${idx + 1}. ${esc(s.name)}</div>
+            <div class="meta">NSC1: ${esc(s.empCode)}${s.desig ? ` • ${esc(s.desig)}` : ''}</div>
+          </div>
+          <div class="att-btns">
+            <button class="att-toggle ${st === 'P' ? 'active-p' : ''}" onclick="setAttendance('${s.id}', 'P')">Present</button>
+            <button class="att-toggle ${st === 'L' ? 'active-l' : ''}" onclick="setAttendance('${s.id}', 'L')">Leave</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function setAttendance(staffId, status) {
+    const date = selectedDate();
+    if (!DB.attendance[date]) DB.attendance[date] = {};
+    DB.attendance[date][staffId] = status;
+
+    if (status === 'L') {
+      DB.works.forEach(w => {
+        if (w.status === 'In Progress' && w.dailyLogs && w.dailyLogs[date]) {
+          w.dailyLogs[date] = w.dailyLogs[date].filter(id => id !== staffId);
+        }
+      });
+    }
+    saveDB();
+    renderAll();
+  }
+
+  function markAllPresent() {
+    if (DB.staff.length === 0) return;
+    const date = selectedDate();
+    if (!DB.attendance[date]) DB.attendance[date] = {};
+    DB.staff.forEach(s => { DB.attendance[date][s.id] = 'P'; });
+    saveDB();
+    renderAll();
+    showToast('All staff marked Present');
+  }
+
+  function clearDayAttendance() {
+    const date = selectedDate();
+    if (!confirm(`Clear attendance for ${date}?`)) return;
+    delete DB.attendance[date];
+    saveDB();
+    renderAll();
+    showToast('Attendance cleared');
+  }
+
+  // ==================== TAB 2: WORK ALLOTMENT ====================
+  function renderAllotment() {
+    const date = selectedDate();
+    const dayAtt = DB.attendance[date] || {};
+    const presentIds = getPresentStaffIds(date);
+    const activeWorks = DB.works.filter(w => w.status === 'In Progress');
+    const completedWorks = DB.works.filter(w => w.status === 'Completed');
+    const q = (document.getElementById('allotSearch').value || '').toLowerCase();
+
+    const assignedTodaySet = new Set();
+    activeWorks.forEach(w => {
+      const todayWorkers = getWorkWorkersForDate(w, date);
+      todayWorkers.forEach(id => {
+        if (presentIds.includes(id)) assignedTodaySet.add(id);
+      });
+    });
+
+    const freeIds = presentIds.filter(id => !assignedTodaySet.has(id));
+
+    document.getElementById('dashWorking').textContent = assignedTodaySet.size;
+    document.getElementById('dashIdle').textContent = freeIds.length;
+    document.getElementById('dashInProcess').textContent = activeWorks.length;
+    document.getElementById('dashCompleted').textContent = completedWorks.length;
+    document.getElementById('freeCount').textContent = freeIds.length;
+
+    const freeEl = document.getElementById('freeWorkersList');
+    if (presentIds.length === 0) {
+      freeEl.innerHTML = `<span style="font-size:0.82rem; color:var(--muted);">No workers marked Present for ${date}. Mark attendance first.</span>`;
+    } else if (freeIds.length === 0) {
+      freeEl.innerHTML = `<span style="font-size:0.82rem; color:var(--green); font-weight:600;">All present workers are assigned to jobs!</span>`;
+    } else {
+      freeEl.innerHTML = freeIds.map(id => {
+        const s = getStaffById(id);
+        return s ? `<span class="worker-chip free-chip">${esc(s.name)}${s.desig ? ` (${esc(s.desig)})` : ''}</span>` : '';
+      }).join('');
+    }
+
+    const filteredWorks = activeWorks.filter(w => {
+      if (!q) return true;
+      return `${w.shipNo} ${w.unitName} ${w.partName} ${w.workType}`.toLowerCase().includes(q);
+    });
+
+    document.getElementById('activeWorksCount').textContent = `${filteredWorks.length} Jobs`;
+    const listEl = document.getElementById('allotmentWorksList');
+
+    if (filteredWorks.length === 0) {
+      listEl.innerHTML = `<div class="card empty-state">No jobs in process. Tap <b>+ Allot from Piece Table</b> or <b>+ Manual Work</b> to start a job.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filteredWorks.map(w => {
+      const todayWorkers = getWorkWorkersForDate(w, date);
+      const leaveFromTeam = (w.assignedWorkers || []).filter(id => dayAtt[id] === 'L');
+
+      const chipsHtml = todayWorkers.map(id => {
+        const s = getStaffById(id);
+        if (!s) return '';
+        return `<span class="worker-chip">${esc(s.name)} <span class="rm-x" title="Remove for today" onclick="removeWorkerFromWorkToday('${w.id}','${id}')">×</span></span>`;
+      }).join('');
+
+      const leaveHtml = leaveFromTeam.map(id => {
+        const s = getStaffById(id);
+        return s ? `<span class="worker-chip leave-warn" title="On Leave today">${esc(s.name)} (Leave)</span>` : '';
+      }).join('');
+
+      const compBtnLabel = (Number(w.qty) || 1) > 1 ? '✓ Update / Complete' : '✓ Mark Complete';
+
+      return `
+        <div class="card">
+          <div class="work-header">
+            <div>
+              <div class="work-title">${esc(w.shipNo)} • ${esc(w.unitName)} • ${formatPartNameHtml(w)}</div>
+              <div class="work-meta">
+                Started: ${esc(w.startDate)} | Weight: <b>${w.tonnage || 0} MT</b> | Loc: ${esc(w.location || '-')}
+              </div>
+            </div>
+            <span class="badge badge-type">${esc(w.workType)}</span>
+          </div>
+          ${renderLengthBar(w)}
+          ${w.remarks ? `<div class="work-meta" style="margin-top:4px;">Remarks: ${esc(w.remarks)}</div>` : ''}
+
+          <div style="font-size:0.76rem; font-weight:700; color:var(--muted); margin-top:8px;">ASSIGNED TODAY (${date}):</div>
+          <div class="chip-wrap">
+            ${chipsHtml || '<span style="font-size:0.8rem; color:var(--muted);">No workers assigned today</span>'}
+            ${leaveHtml}
+          </div>
+
+          <div class="work-actions">
+            <button class="btn btn-primary btn-sm" onclick="openAssignModal('${w.id}')">+ Add / Edit Team</button>
+            <button class="btn btn-green btn-sm" onclick="openCompleteModal('${w.id}')">${compBtnLabel}</button>
+            <button class="btn btn-outline btn-sm" onclick="openWorkModal('${w.id}')">Edit Details</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function removeWorkerFromWorkToday(workId, staffId) {
+    const date = selectedDate();
+    const w = DB.works.find(x => x.id === workId);
+    if (!w) return;
+    if (!w.dailyLogs) w.dailyLogs = {};
+    const current = getWorkWorkersForDate(w, date);
+    w.dailyLogs[date] = current.filter(id => id !== staffId);
+    w.assignedWorkers = [...w.dailyLogs[date]];
+    saveDB();
+    renderAll();
+  }
+
+  // ==================== CASCADING PIECE TABLE ALLOTMENT (MULTI-SELECT) ====================
+  function openPieceAllotModal() {
+    if (DB.pieceTable.length === 0) {
+      alert('No Piece Table uploaded yet. Go to "Staff & Excel" tab and upload your Piece Table Excel or PDF first.');
+      return;
+    }
+    document.getElementById('ptWorkerSearch').value = '';
+    document.getElementById('ptExtraLen').value = '';
+    document.getElementById('ptLocation').value = '';
+    document.getElementById('ptRemarks').value = '';
+
+    const ships = [...new Set(DB.pieceTable.map(p => p.shipNo))];
+    const shipSel = document.getElementById('ptShipSelect');
+    shipSel.innerHTML = ships.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+
+    onPtShipChange();
+    renderWorkerPicker('ptWorkerPicker', selectedDate(), []);
+    document.getElementById('pieceAllotModal').classList.add('open');
+  }
+
+  function onPtShipChange() {
+    const ship = document.getElementById('ptShipSelect').value;
+    const mains = [...new Set(DB.pieceTable.filter(p => p.shipNo === ship).map(p => p.mainAssy))];
+    const mainSel = document.getElementById('ptMainSelect');
+    mainSel.innerHTML = mains.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    onPtMainChange();
+  }
+
+  function onPtMainChange() {
+    const ship = document.getElementById('ptShipSelect').value;
+    const main = document.getElementById('ptMainSelect').value;
+    const subs = [...new Set(DB.pieceTable.filter(p => p.shipNo === ship && p.mainAssy === main).map(p => p.subAssy || '(Direct)'))];
+    const subSel = document.getElementById('ptSubSelect');
+    subSel.innerHTML = subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    onPtSubChange();
+  }
+
+  function onPtSubChange() {
+    const ship = document.getElementById('ptShipSelect').value;
+    const main = document.getElementById('ptMainSelect').value;
+    const sub = document.getElementById('ptSubSelect').value;
+
+    currentSubParts = DB.pieceTable.filter(p =>
+      p.shipNo === ship &&
+      p.mainAssy === main &&
+      (p.subAssy || '(Direct)') === sub
+    );
+
+    document.getElementById('ptPartCount').textContent = currentSubParts.length;
+    const listEl = document.getElementById('ptPartsList');
+
+    if (currentSubParts.length === 0) {
+      listEl.innerHTML = `<div style="padding:10px; font-size:0.82rem; color:var(--muted);">No parts found.</div>`;
+      updatePtTotals();
+      return;
+    }
+
+    listEl.innerHTML = currentSubParts.map(p => {
+      const qtyTxt = p.qty > 1 ? ` (${p.qty})` : '';
+      const lenTxt = p.lengthMm > 0 ? `${p.lengthMm * p.qty} mm` : 'No len';
+      return `
+        <div class="part-option">
+          <label>
+            <input type="checkbox" value="${p.id}" checked onchange="updatePtTotals()" />
+            <span><b>${esc(p.partName)}${qtyTxt}</b> ${p.dim ? `<small style="color:var(--muted);">• ${esc(p.dim)}</small>` : ''}</span>
+          </label>
+          <span style="font-size:0.76rem; color:var(--muted); white-space:nowrap;">${lenTxt} • ${p.tonnage} MT</span>
+        </div>
+      `;
+    }).join('');
+
+    updatePtTotals();
+  }
+
+  function toggleAllPtParts(checked) {
+    document.querySelectorAll('#ptPartsList input[type="checkbox"]').forEach(cb => cb.checked = checked);
+    updatePtTotals();
+  }
+
+  function updatePtTotals() {
+    const checkedIds = Array.from(document.querySelectorAll('#ptPartsList input[type="checkbox"]:checked')).map(c => c.value);
+    const selected = currentSubParts.filter(p => checkedIds.includes(p.id));
+    const extraLen = parseFloat(document.getElementById('ptExtraLen').value) || 0;
+
+    let totalLen = extraLen;
+    let totalWt = 0;
+
+    selected.forEach(p => {
+      totalLen += (Number(p.lengthMm) || 0) * (Number(p.qty) || 1);
+      totalWt += (Number(p.tonnage) || 0);
+    });
+
+    document.getElementById('ptSelectedCount').textContent = selected.length;
+    document.getElementById('ptTotLen').textContent = `${Math.round(totalLen)} mm`;
+    document.getElementById('ptTotFit').textContent = `${Math.round(totalLen)} mm`;
+    document.getElementById('ptTotWeld').textContent = `${Math.round(totalLen * 2)} mm`;
+    document.getElementById('ptTotWt').textContent = `${totalWt.toFixed(3)} MT`;
+  }
+
+  function confirmPieceAllotment() {
+    const checkedPartIds = Array.from(document.querySelectorAll('#ptPartsList input[type="checkbox"]:checked')).map(c => c.value);
+    const selectedParts = currentSubParts.filter(p => checkedPartIds.includes(p.id));
+
+    if (selectedParts.length === 0) {
+      alert('Please select at least one Part from the list.');
+      return;
+    }
+
+    const date = selectedDate();
+    const checkedWorkers = Array.from(document.querySelectorAll('#ptWorkerPicker input[type="checkbox"]:checked')).map(c => c.value);
+    const workType = document.getElementById('ptWorkType').value;
+    const extraLen = parseFloat(document.getElementById('ptExtraLen').value) || 0;
+    const location = document.getElementById('ptLocation').value.trim();
+    const userRemarks = document.getElementById('ptRemarks').value.trim();
+
+    const shipNo = document.getElementById('ptShipSelect').value;
+    const mainAssy = document.getElementById('ptMainSelect').value;
+    const subAssy = document.getElementById('ptSubSelect').value;
+    const unitName = subAssy && subAssy !== '(Direct)' ? `${mainAssy} / ${subAssy}` : mainAssy;
+
+    let totalLen = extraLen;
+    let totalWt = 0;
+    selectedParts.forEach(p => {
+      totalLen += (Number(p.lengthMm) || 0) * (Number(p.qty) || 1);
+      totalWt += (Number(p.tonnage) || 0);
+    });
+
+    let partNameLabel = '';
+    let qty = 1;
+    let lengthMm = Math.round(totalLen);
+
+    if (selectedParts.length === 1) {
+      const p = selectedParts[0];
+      partNameLabel = p.partName;
+      qty = p.qty || 1;
+      lengthMm = Math.round((Number(p.lengthMm) || 0) + (extraLen / qty));
+    } else {
+      partNameLabel = selectedParts.map(p => p.qty > 1 ? `${p.partName}(${p.qty})` : p.partName).join(' + ');
+      qty = 1;
+    }
+
+    const newWork = {
+      id: 'W_' + Date.now(),
+      shipNo,
+      unitName,
+      partName: partNameLabel,
+      workType,
+      lengthMm,
+      tonnage: Number(totalWt.toFixed(4)),
+      qty,
+      completedQty: 0,
+      status: 'In Progress',
+      startDate: getNowTimestamp(),
+      completedDate: '',
+      location,
+      remarks: userRemarks,
+      assignedWorkers: checkedWorkers,
+      dailyLogs: {}
+    };
+
+    if (checkedWorkers.length > 0) {
+      newWork.dailyLogs[date] = checkedWorkers;
+    }
+
+    DB.works.unshift(newWork);
+    saveDB();
+    closeModal('pieceAllotModal');
+    renderAll();
+    showToast(`Allotted ${selectedParts.length} part(s) to ${checkedWorkers.length} worker(s)`);
+  }
+
+  // ==================== MANUAL WORK & TEAM MODALS ====================
+  function openWorkModal(workId = null) {
+    const date = selectedDate();
+    document.getElementById('editWorkId').value = workId || '';
+    document.getElementById('modalWorkerSearch').value = '';
+
+    if (workId) {
+      const w = DB.works.find(x => x.id === workId);
+      document.getElementById('workModalTitle').textContent = 'Edit Work Details';
+      document.getElementById('wShipNo').value = w.shipNo;
+      document.getElementById('wUnitName').value = w.unitName;
+      document.getElementById('wPartName').value = w.partName;
+      document.getElementById('wWorkType').value = w.workType;
+      document.getElementById('wLengthMm').value = w.lengthMm || '';
+      document.getElementById('wTonnage').value = w.tonnage || '';
+      document.getElementById('wQty').value = w.qty || 1;
+      document.getElementById('wCompletedQty').value = w.completedQty || 0;
+      document.getElementById('wLocation').value = w.location || '';
+      document.getElementById('wRemarks').value = w.remarks || '';
+      document.getElementById('modalWorkerPickerGroup').style.display = 'none';
+    } else {
+      document.getElementById('workModalTitle').textContent = 'New Manual Work Entry';
+      document.getElementById('wShipNo').value = '';
+      document.getElementById('wUnitName').value = '';
+      document.getElementById('wPartName').value = '';
+      document.getElementById('wWorkType').value = 'Fitting';
+      document.getElementById('wLengthMm').value = '';
+      document.getElementById('wTonnage').value = '';
+      document.getElementById('wQty').value = 1;
+      document.getElementById('wCompletedQty').value = 0;
+      document.getElementById('wLocation').value = '';
+      document.getElementById('wRemarks').value = '';
+      document.getElementById('modalWorkerPickerGroup').style.display = 'block';
+      renderWorkerPicker('modalWorkerPicker', date, []);
+    }
+    document.getElementById('workModal').classList.add('open');
+  }
+
+  function renderWorkerPicker(containerId, date, preselectedIds) {
+    const presentIds = getPresentStaffIds(date);
+    const box = document.getElementById(containerId);
+    if (presentIds.length === 0) {
+      box.innerHTML = `<div style="padding:10px; font-size:0.82rem; color:var(--muted);">No workers marked Present on ${date}. Mark attendance first, or save and assign later.</div>`;
+      return;
+    }
+
+    const busyMap = {};
+    DB.works.filter(w => w.status === 'In Progress').forEach(w => {
+      getWorkWorkersForDate(w, date).forEach(id => {
+        if (!busyMap[id]) busyMap[id] = [];
+        busyMap[id].push(w.partName);
+      });
+    });
+
+    box.innerHTML = presentIds.map(id => {
+      const s = getStaffById(id);
+      if (!s) return '';
+      const checked = preselectedIds.includes(id) ? 'checked' : '';
+      const busyNote = busyMap[id]
+        ? `<span style="font-size:0.72rem; color:var(--amber);">In: ${esc(busyMap[id].join(', '))}</span>`
+        : `<span style="font-size:0.72rem; color:var(--green);">Idle</span>`;
+      const searchStr = `${s.name} ${s.empCode} ${s.desig || ''}`;
+      return `
+        <div class="picker-item" data-search="${esc(searchStr)}">
+          <label>
+            <input type="checkbox" value="${s.id}" ${checked} />
+            <span>${esc(s.name)} <small style="color:var(--muted);">(${esc(s.empCode)}${s.desig ? ` • ${esc(s.desig)}` : ''})</small></span>
+          </label>
+          ${busyNote}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function saveWork() {
+    const editId = document.getElementById('editWorkId').value;
+    const shipNo = document.getElementById('wShipNo').value.trim();
+    const unitName = document.getElementById('wUnitName').value.trim();
+    const partName = document.getElementById('wPartName').value.trim();
+    const workType = document.getElementById('wWorkType').value;
+    const lengthMm = parseFloat(document.getElementById('wLengthMm').value) || 0;
+    const tonnage = parseFloat(document.getElementById('wTonnage').value) || 0;
+    const qty = Math.max(1, parseInt(document.getElementById('wQty').value, 10) || 1);
+    const completedQty = Math.min(qty, Math.max(0, parseInt(document.getElementById('wCompletedQty').value, 10) || 0));
+    const location = document.getElementById('wLocation').value.trim();
+    const remarks = document.getElementById('wRemarks').value.trim();
+
+    if (!shipNo || !unitName || !partName) {
+      alert('Please enter Ship No., Unit / Assy Name, and Part Name.');
+      return;
+    }
+
+    const date = selectedDate();
+
+    if (editId) {
+      const w = DB.works.find(x => x.id === editId);
+      if (w) {
+        w.shipNo = shipNo;
+        w.unitName = unitName;
+        w.partName = partName;
+        w.workType = workType;
+        w.lengthMm = lengthMm;
+        w.tonnage = tonnage;
+        w.qty = qty;
+        w.completedQty = completedQty;
+        w.location = location;
+        w.remarks = remarks;
+        if (completedQty >= qty) {
+          w.status = 'Completed';
+          if (!w.completedDate) w.completedDate = getNowTimestamp();
+        } else if (w.status === 'Completed') {
+          w.status = 'In Progress';
+          w.completedDate = '';
+        }
+      }
+      showToast('Work updated');
+    } else {
+      const checkedIds = Array.from(document.querySelectorAll('#modalWorkerPicker input[type="checkbox"]:checked')).map(c => c.value);
+      const isDone = completedQty >= qty;
+      const newWork = {
+        id: 'W_' + Date.now(),
+        shipNo,
+        unitName,
+        partName,
+        workType,
+        lengthMm,
+        tonnage,
+        qty,
+        completedQty,
+        status: isDone ? 'Completed' : 'In Progress',
+        startDate: getNowTimestamp(),
+        completedDate: isDone ? getNowTimestamp() : '',
+        location,
+        remarks,
+        assignedWorkers: checkedIds,
+        dailyLogs: {}
+      };
+      if (checkedIds.length > 0) {
+        newWork.dailyLogs[date] = checkedIds;
+      }
+      DB.works.unshift(newWork);
+      showToast('New work created');
+    }
+
+    saveDB();
+    closeModal('workModal');
+    renderAll();
+  }
+
+  function openAssignModal(workId) {
+    const date = selectedDate();
+    const w = DB.works.find(x => x.id === workId);
+    if (!w) return;
+    document.getElementById('assignWorkId').value = workId;
+    document.getElementById('assignWorkLabel').textContent = `${w.shipNo} • ${w.unitName} • ${w.partName} (${date})`;
+    document.getElementById('assignWorkerSearch').value = '';
+    const current = getWorkWorkersForDate(w, date);
+    renderWorkerPicker('assignWorkerPicker', date, current);
+    document.getElementById('assignModal').classList.add('open');
+  }
+
+  function saveAssignedWorkers() {
+    const date = selectedDate();
+    const workId = document.getElementById('assignWorkId').value;
+    const w = DB.works.find(x => x.id === workId);
+    if (!w) return;
+    const checkedIds = Array.from(document.querySelectorAll('#assignWorkerPicker input[type="checkbox"]:checked')).map(c => c.value);
+    if (!w.dailyLogs) w.dailyLogs = {};
+    w.dailyLogs[date] = checkedIds;
+    w.assignedWorkers = [...checkedIds];
+    saveDB();
+    closeModal('assignModal');
+    renderAll();
+    showToast('Team updated for ' + date);
+  }
+
+  function openCompleteModal(workId) {
+    const w = DB.works.find(x => x.id === workId);
+    if (!w) return;
+    const qty = Number(w.qty) || 1;
+    const done = Number(w.completedQty) || 0;
+
+    document.getElementById('completeWorkId').value = workId;
+    document.getElementById('completeWorkLabel').innerHTML = `${esc(w.shipNo)} • ${esc(w.unitName)} • ${formatPartNameHtml(w)}`;
+    document.getElementById('compLengthMm').value = w.lengthMm || '';
+    document.getElementById('compLocation').value = w.location || '';
+    document.getElementById('compRemarks').value = w.remarks || '';
+
+    const qtyGroup = document.getElementById('compQtyGroup');
+    const qtyInput = document.getElementById('compQtyInput');
+    if (qty > 1) {
+      document.getElementById('completeModalTitle').textContent = 'Update Progress / Complete';
+      qtyGroup.style.display = 'block';
+      document.getElementById('compQtyLabel').textContent = `Completed Qty (Total: ${qty})`;
+      qtyInput.max = qty;
+      qtyInput.value = Math.min(qty, done + 1);
+      document.getElementById('compInfoNote').textContent = `Enter how many out of ${qty} are completed. Job stays In Process until all ${qty} are completed.`;
+    } else {
+      document.getElementById('completeModalTitle').textContent = 'Complete Work';
+      qtyGroup.style.display = 'none';
+      qtyInput.value = 1;
+      document.getElementById('compInfoNote').textContent = 'Completion Date & Time will be automatically stamped as current time.';
+    }
+
+    document.getElementById('completeModal').classList.add('open');
+  }
+
+  function confirmCompleteWork() {
+    const date = selectedDate();
+    const workId = document.getElementById('completeWorkId').value;
+    const w = DB.works.find(x => x.id === workId);
+    if (!w) return;
+
+    const todayWorkers = getWorkWorkersForDate(w, date);
+    if (todayWorkers.length > 0) {
+      if (!w.dailyLogs) w.dailyLogs = {};
+      w.dailyLogs[date] = todayWorkers;
+    }
+
+    const qty = Number(w.qty) || 1;
+    const enteredQty = qty > 1
+      ? Math.min(qty, Math.max(0, parseInt(document.getElementById('compQtyInput').value, 10) || 0))
+      : 1;
+
+    w.lengthMm = parseFloat(document.getElementById('compLengthMm').value) || 0;
+    w.location = document.getElementById('compLocation').value.trim();
+    w.remarks = document.getElementById('compRemarks').value.trim();
+    w.completedQty = enteredQty;
+
+    if (enteredQty >= qty) {
+      w.status = 'Completed';
+      w.completedDate = getNowTimestamp();
+      showToast('Work marked Completed!');
+    } else {
+      w.status = 'In Progress';
+      showToast(`Progress updated: ${qty}/${enteredQty} completed`);
+    }
+
+    saveDB();
+    closeModal('completeModal');
+    renderAll();
+  }
+
+  // ==================== TAB 3: ALL WORKS & PERIOD FILTER ====================
+  function renderAllWorks() {
+    const q = (document.getElementById('workSearch').value || '').toLowerCase();
+    const stFilter = document.getElementById('workStatusFilter').value;
+    const periodFilter = document.getElementById('workPeriodFilter').value;
+
+    const filtered = DB.works.filter(w => {
+      if (stFilter !== 'ALL' && w.status !== stFilter) return false;
+      if (!matchesPeriod(w, periodFilter)) return false;
+      const hay = `${w.shipNo} ${w.unitName} ${w.partName} ${w.workType} ${w.location} ${w.remarks}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    const prog = filtered.filter(w => w.status === 'In Progress').length;
+    const done = filtered.filter(w => w.status === 'Completed').length;
+    const totalTon = filtered.reduce((sum, w) => sum + (Number(w.tonnage) || 0), 0);
+
+    document.getElementById('wStatTotal').textContent = filtered.length;
+    document.getElementById('wStatProg').textContent = prog;
+    document.getElementById('wStatDone').textContent = done;
+    document.getElementById('wStatTon').textContent = totalTon.toFixed(2);
+
+    const el = document.getElementById('allWorksList');
+    if (filtered.length === 0) {
+      el.innerHTML = `<div class="card empty-state">No works match your filter.</div>`;
+      return;
+    }
+
+    el.innerHTML = filtered.map(w => {
+      const logEntries = Object.entries(w.dailyLogs || {}).sort((a, b) => a[0].localeCompare(b[0]));
+      const historyHtml = logEntries.length > 0
+        ? logEntries.map(([dt, ids]) => {
+            const names = ids.map(id => {
+              const s = getStaffById(id);
+              return s ? `${s.name} (${s.empCode})` : id;
+            }).join(', ');
+            return `<div><b>${dt}:</b> ${esc(names || 'None')}</div>`;
+          }).join('')
+        : `<div style="color:var(--muted);">No daily worker logs recorded yet.</div>`;
+
+      const compBtnLabel = (Number(w.qty) || 1) > 1 ? '✓ Update / Complete' : '✓ Complete';
+      const statusLabel = w.status === 'Completed' ? 'Completed' : 'In Process';
+
+      return `
+        <div class="card">
+          <div class="work-header">
+            <div>
+              <div class="work-title">${esc(w.shipNo)} • ${esc(w.unitName)} • ${formatPartNameHtml(w)}</div>
+              <div class="work-meta">
+                Type: <b>${esc(w.workType)}</b> | Weight: <b>${w.tonnage || 0} MT</b> | Location: <b>${esc(w.location || '-')}</b>
+              </div>
+              <div class="work-meta">
+                Start: ${esc(w.startDate)} ${w.completedDate ? `| Completed: <b>${esc(w.completedDate)}</b>` : ''}
+              </div>
+            </div>
+            <span class="badge ${w.status === 'Completed' ? 'badge-done' : 'badge-progress'}">${statusLabel}</span>
+          </div>
+
+          ${renderLengthBar(w)}
+          ${w.remarks ? `<div class="work-meta" style="margin-top:4px;">Remarks: ${esc(w.remarks)}</div>` : ''}
+
+          <div class="history-box">
+            <div style="font-weight:700; color:var(--primary); margin-bottom:4px;">Worker History (Date-wise):</div>
+            ${historyHtml}
+          </div>
+
+          <div class="work-actions">
+            <button class="btn btn-outline btn-sm" onclick="openWorkModal('${w.id}')">Edit</button>
+            ${w.status === 'In Progress'
+              ? `<button class="btn btn-green btn-sm" onclick="openCompleteModal('${w.id}')">${compBtnLabel}</button>`
+              : `<button class="btn btn-outline btn-sm" onclick="reopenWork('${w.id}')">Reopen</button>`
+            }
+            <button class="btn btn-red btn-sm" style="margin-left:auto;" onclick="deleteWork('${w.id}')">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function reopenWork(workId) {
+    const w = DB.works.find(x => x.id === workId);
+    if (!w) return;
+    w.status = 'In Progress';
+    w.completedDate = '';
+    if (w.completedQty >= w.qty) w.completedQty = Math.max(0, w.qty - 1);
+    saveDB();
+    renderAll();
+    showToast('Work reopened');
+  }
+
+  function deleteWork(workId) {
+    if (!confirm('Delete this work record permanently?')) return;
+    DB.works = DB.works.filter(w => w.id !== workId);
+    saveDB();
+    renderAll();
+    showToast('Work deleted');
+  }
+
+  // ==================== UNIVERSAL PIECE TABLE UPLOAD (EXCEL + PDF) ====================
+  async function handlePieceTableUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+
+    try {
+      if (isPdf) {
+        if (typeof pdfjsLib === 'undefined') {
+          alert('PDF.js library not loaded. Please check your internet connection.');
+          event.target.value = '';
+          return;
+        }
+        showToast('Reading PDF pages...');
+        const arrayBuf = await file.arrayBuffer();
+        const rows = await extractRowsFromPdf(arrayBuf);
+        if (rows.length === 0) {
+          alert('No selectable text found in this PDF. It appears to be a scanned image PDF. Please upload the Excel file or a digital PDF.');
+          event.target.value = '';
+          return;
+        }
+        parsePieceTableRows(rows, file.name);
+      } else {
+        if (!ensureXLSX()) { event.target.value = ''; return; }
+        const arrayBuf = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(arrayBuf), { type: 'array' });
+        const firstSheetName = wb.SheetNames[0];
+        const sheet = wb.Sheets[firstSheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        parsePieceTableRows(rows, file.name);
+      }
+    } catch (err) {
+      alert('Error reading Piece Table: ' + err.message);
+    }
+    event.target.value = '';
+  }
+
+  // Convert PDF text coordinates into a 2D table (rows x columns)
+  async function extractRowsFromPdf(arrayBuffer) {
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const allPageLineGroups = [];
+    let colAnchors = null; // [{ name, x }]
+
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const items = tc.items
+        .map(it => ({
+          str: cleanCellText(it.str),
+          x: Math.round(it.transform[4]),
+          y: Math.round(it.transform[5])
+        }))
+        .filter(it => it.str.length > 0);
+
+      if (items.length === 0) continue;
+
+      // Group items into visual rows by Y coordinate (within 4px)
+      items.sort((a, b) => b.y - a.y || a.x - b.x);
+      const lines = [];
+      for (const it of items) {
+        let line = lines.find(l => Math.abs(l.y - it.y) <= 4);
+        if (!line) {
+          line = { y: it.y, items: [] };
+          lines.push(line);
+        }
+        line.items.push(it);
+      }
+      lines.forEach(l => l.items.sort((a, b) => a.x - b.x));
+
+      // Detect column X-anchors from the first header band found
+      if (!colAnchors) {
+        for (let i = 0; i < Math.min(lines.length, 35); i++) {
+          const lineText = lines[i].items.map(it => it.str.toUpperCase()).join(' ');
+          if (lineText.includes('PART') && (lineText.includes('WEIGHT') || lineText.includes('LENGTH') || lineText.includes('ASSY'))) {
+            // Merge this line and adjacent header lines within 22px vertically
+            const headerItems = [];
+            for (let j = Math.max(0, i - 2); j <= Math.min(lines.length - 1, i + 2); j++) {
+              if (Math.abs(lines[j].y - lines[i].y) <= 22) {
+                headerItems.push(...lines[j].items);
+              }
+            }
+            headerItems.sort((a, b) => a.x - b.x);
+            // Cluster header items by X proximity (within 24px)
+            const cols = [];
+            for (const hi of headerItems) {
+              let col = cols.find(c => Math.abs(c.x - hi.x) <= 24);
+              if (!col) {
+                col = { x: hi.x, texts: [] };
+                cols.push(col);
+              }
+              col.texts.push(hi.str);
+            }
+            if (cols.length >= 4) {
+              colAnchors = cols.map(c => ({ x: c.x, label: c.texts.join(' ') }));
+              break;
+            }
+          }
+        }
+      }
+
+      allPageLineGroups.push(lines);
+    }
+
+    if (allPageLineGroups.length === 0) return [];
+
+    // Build 2D rows array mapped to column anchors
+    const outRows = [];
+    if (colAnchors && colAnchors.length >= 4) {
+      // Push top metadata lines from page 1 for Ship No. detection
+      const p1Lines = allPageLineGroups[0];
+      for (let i = 0; i < Math.min(p1Lines.length, 15); i++) {
+        outRows.push(p1Lines[i].items.map(it => it.str));
+      }
+      // Push reconstructed header row
+      outRows.push(colAnchors.map(c => c.label));
+
+      // Map every line on every page to nearest column anchor
+      for (const lines of allPageLineGroups) {
+        for (const line of lines) {
+          const rowArr = new Array(colAnchors.length).fill('');
+          for (const it of line.items) {
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let c = 0; c < colAnchors.length; c++) {
+              const d = Math.abs(it.x - colAnchors[c].x);
+              if (d < bestDist) {
+                bestDist = d;
+                bestIdx = c;
+              }
+            }
+            rowArr[bestIdx] = rowArr[bestIdx] ? `${rowArr[bestIdx]} ${it.str}` : it.str;
+          }
+          outRows.push(rowArr);
+        }
+      }
+    } else {
+      // Fallback: raw lines
+      for (const lines of allPageLineGroups) {
+        for (const line of lines) {
+          outRows.push(line.items.map(it => it.str));
+        }
+      }
+    }
+
+    return outRows;
+  }
+
+  function parsePieceTableRows(rows, fileName) {
+    const norm = (v) => cleanCellText(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+    // 1. Detect Ship / Project No.
+    let detectedShip = '';
+    for (let i = 0; i < Math.min(rows.length, 30); i++) {
+      const r = rows[i] || [];
+      for (let c = 0; c < r.length; c++) {
+        const txt = cleanCellText(r[c]);
+        const m = txt.match(/(?:SHIP|PROJECT)\s*[:\-]\s*([A-Za-z0-9._\-\/]+)/i);
+        if (m && m[1]) {
+          detectedShip = m[1].trim();
+          break;
+        }
+        if (/^(PROJECT|SHIP|SHIPNO)$/i.test(norm(txt))) {
+          for (let k = c + 1; k < Math.min(r.length, c + 5); k++) {
+            const nextVal = cleanCellText(r[k]);
+            if (nextVal) { detectedShip = nextVal; break; }
+          }
+        }
+        if (detectedShip) break;
+      }
+      if (detectedShip) break;
+    }
+    if (!detectedShip) {
+      detectedShip = fileName.replace(/\.[^.]+$/, '').split(/[\s_\-]+/)[0] || 'SHIP';
+    }
+
+    // 2. Find Header Row
+    let headerRowIdx = -1;
+    let colMain = -1, colMid = -1, colSub = -1, colPreSub = -1;
+    let colPart = -1, colLen = -1, colDim = -1, colWt = -1, colQty = -1;
+
+    for (let i = 0; i < Math.min(rows.length, 55); i++) {
+      const r = (rows[i] || []).map(c => norm(c));
+      const pIdx = r.findIndex(h =>
+        h.includes('PARTNAME') || h.includes('PARTNUMBER') || h === 'PARTNO' || h === 'PART'
+      );
+      if (pIdx !== -1) {
+        headerRowIdx = i;
+        colPart = pIdx;
+        colMain = r.findIndex(h => h.includes('MAINASSY') || h.includes('MAINASSEMBLY') || h === 'MAIN');
+        colMid = r.findIndex(h => h.includes('MIDASSY') || h.includes('MIDASSEMBLY') || h === 'MID');
+        colSub = r.findIndex(h => (h.includes('SUBASSY') || h.includes('SUBASSEMBLY') || h === 'SUB') && !h.includes('PRE'));
+        colPreSub = r.findIndex(h => h.includes('PRESUB'));
+        colLen = r.findIndex(h => h.includes('LENGTH') || h.includes('LENGT'));
+        colDim = r.findIndex(h => h.includes('DIMENSION') || h.includes('SCANTLING'));
+        colWt = r.findIndex(h => h.includes('WEIGHT') || h.includes('WEIGH'));
+        colQty = r.findIndex(h => h === 'QTY' || h.includes('QTY'));
+        break;
+      }
+    }
+
+    if (headerRowIdx === -1) {
+      alert('Could not find Piece Table header ("PART NAME" or "Part Number") in this file.');
+      return;
+    }
+
+    const useMidAsMain = (colMain === -1 && colMid !== -1);
+
+    // 3. Parse Rows
+    let currentMain = 'MAIN';
+    let currentMid = '';
+    let currentSub = '';
+    let currentPreSub = '';
+    const parsedItems = [];
+    const groupMap = new Map();
+
+    for (let i = headerRowIdx + 1; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || row.length === 0) continue;
+
+      const mainVal = colMain !== -1 ? cleanCellText(row[colMain]) : '';
+      const midVal = colMid !== -1 ? cleanCellText(row[colMid]) : '';
+      const subVal = colSub !== -1 ? cleanCellText(row[colSub]) : '';
+      const preSubVal = colPreSub !== -1 ? cleanCellText(row[colPreSub]) : '';
+      const partVal = cleanCellText(row[colPart]);
+
+      // Skip repeated page headers in multi-page PDFs
+      const rowNormStr = row.map(c => norm(c)).join('');
+      if (rowNormStr.includes('COCHINSHIPYARD') || rowNormStr.includes('HULLCONSTRUCTION') || rowNormStr.includes('PIECETABLE')) continue;
+      if (norm(mainVal).includes('MAIN') || norm(subVal).includes('SUBASSY')) continue;
+
+      if (useMidAsMain && midVal && partVal) {
+        currentMain = midVal;
+        currentSub = subVal;
+        currentPreSub = preSubVal;
+      } else {
+        if (useMidAsMain) {
+          if (midVal && midVal !== currentMain) {
+            currentMain = midVal;
+            currentSub = '';
+            currentPreSub = '';
+          }
+        } else {
+          if (mainVal && mainVal !== currentMain) {
+            currentMain = mainVal;
+            currentMid = '';
+            currentSub = '';
+            currentPreSub = '';
+          }
+          if (midVal && midVal !== currentMid) {
+            currentMid = midVal;
+            currentSub = '';
+            currentPreSub = '';
+          }
+        }
+
+        if (subVal && subVal !== currentSub) {
+          currentSub = subVal;
+          currentPreSub = '';
+        }
+        if (preSubVal) {
+          currentPreSub = preSubVal;
+        }
+      }
+
+      if (!partVal) continue;
+      const upPart = norm(partVal);
+      if (upPart.includes('PARTNAME') || upPart.includes('PARTNUMBER') || upPart === 'PART') continue;
+      if (/^\*.*\*$/.test(partVal)) continue;
+
+      const lengthMm = colLen !== -1 ? (parseFloat(cleanCellText(row[colLen])) || 0) : 0;
+      const weightKg = colWt !== -1 ? (parseFloat(cleanCellText(row[colWt])) || 0) : 0;
+      const tonnage = Number((weightKg / 1000).toFixed(4));
+      const qty = colQty !== -1 ? Math.max(1, parseInt(cleanCellText(row[colQty]), 10) || 1) : 1;
+      const dim = colDim !== -1 ? cleanCellText(row[colDim]) : '';
+
+      const cleanSub = useMidAsMain
+        ? [currentSub, currentPreSub].filter(Boolean).join(' / ')
+        : [currentMid, currentSub, currentPreSub].filter(Boolean).join(' / ');
+
+      if (colQty === -1) {
+        const key = `${detectedShip}|${currentMain}|${cleanSub}|${partVal}|${lengthMm}|${dim}`;
+        if (groupMap.has(key)) {
+          const existing = groupMap.get(key);
+          existing.qty += 1;
+          existing.tonnage = Number((existing.tonnage + tonnage).toFixed(4));
+          continue;
+        }
+        const item = {
+          id: 'PT_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000),
+          shipNo: detectedShip,
+          mainAssy: currentMain || 'MAIN',
+          subAssy: cleanSub,
+          partName: partVal,
+          lengthMm,
+          tonnage,
+          qty: 1,
+          dim
+        };
+        groupMap.set(key, item);
+        parsedItems.push(item);
+      } else {
+        parsedItems.push({
+          id: 'PT_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000),
+          shipNo: detectedShip,
+          mainAssy: currentMain || 'MAIN',
+          subAssy: cleanSub,
+          partName: partVal,
+          lengthMm,
+          tonnage,
+          qty,
+          dim
+        });
+      }
+    }
+
+    DB.pieceTable.push(...parsedItems);
+    saveDB();
+    renderAll();
+
+    const totQty = parsedItems.reduce((s, p) => s + p.qty, 0);
+    const totWt = parsedItems.reduce((s, p) => s + p.tonnage, 0);
+    showToast(`Imported ${parsedItems.length} parts (Qty: ${totQty}, Wt: ${totWt.toFixed(2)} MT)`);
+  }
+
+  function clearPieceTable() {
+    if (DB.pieceTable.length === 0) return;
+    if (!confirm('Clear the backend Piece Table catalog? (Active works will not be deleted)')) return;
+    DB.pieceTable = [];
+    saveDB();
+    renderAll();
+    showToast('Piece Table catalog cleared');
+  }
+
+  // ==================== TAB 4: STAFF MANAGEMENT ====================
+  function renderStaffList() {
+    document.getElementById('staffTotalBadge').textContent = DB.staff.length;
+    const box = document.getElementById('staffListContainer');
+    if (DB.staff.length === 0) {
+      box.innerHTML = `<div style="font-size:0.82rem; color:var(--muted); text-align:center; padding:12px;">No staff in list. Upload your Excel sheet or add manually above.</div>`;
+      return;
+    }
+    box.innerHTML = DB.staff.map((s, idx) => `
+      <div class="att-row" style="padding:8px 10px;">
+        <div class="att-info">
+          <div class="name" style="font-size:0.88rem;">${idx + 1}. ${esc(s.name)}</div>
+          <div class="meta">NSC1: ${esc(s.empCode)}${s.desig ? ` • ${esc(s.desig)}` : ''}</div>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="deleteStaff('${s.id}')">Remove</button>
+      </div>
+    `).join('');
+  }
+
+  function addStaffManual() {
+    const empCode = document.getElementById('newEmpCode').value.trim();
+    const name = document.getElementById('newEmpName').value.trim();
+    const desig = document.getElementById('newEmpDesig').value.trim();
+    if (!name) { alert('Please enter worker name.'); return; }
+
+    DB.staff.push({
+      id: 'S_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      empCode: empCode || '-',
+      name,
+      desig
+    });
+    document.getElementById('newEmpCode').value = '';
+    document.getElementById('newEmpName').value = '';
+    document.getElementById('newEmpDesig').value = '';
+    saveDB();
+    renderAll();
+    showToast('Worker added');
+  }
+
+  function deleteStaff(id) {
+    if (!confirm('Remove this worker from the staff list?')) return;
+    DB.staff = DB.staff.filter(s => s.id !== id);
+    saveDB();
+    renderAll();
+    showToast('Worker removed');
+  }
+
+  function clearStaffList() {
+    if (DB.staff.length === 0) return;
+    if (!confirm('Clear the entire staff list?')) return;
+    DB.staff = [];
+    saveDB();
+    renderAll();
+    showToast('Staff list cleared');
+  }
+
+  // ==================== EXCEL UPLOAD & EXPORT ====================
+  function ensureXLSX() {
+    if (typeof XLSX === 'undefined') {
+      alert('Excel library (SheetJS) not loaded. Please check your internet connection or place xlsx.full.min.js in the same folder.');
+      return false;
+    }
+    return true;
+  }
+
+  function downloadSampleStaffExcel() {
+    if (!ensureXLSX()) return;
+    const sample = [
+      { 'SL': 1, 'NSC1': '3690', 'NAME': 'RAJEEV TS', 'DESIG': 'WE' },
+      { 'SL': 2, 'NSC1': '4233', 'NAME': 'PRAJOSH K', 'DESIG': 'WE' },
+      { 'SL': 3, 'NSC1': '89950', 'NAME': 'Vishnulal E', 'DESIG': 'OAW' },
+      { 'SL': 4, 'NSC1': '3839', 'NAME': 'SREEJITH R', 'DESIG': 'FE' }
+    ];
+    const ws = XLSX.utils.json_to_sheet(sample);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Staff');
+    XLSX.writeFile(wb, 'CSL_Staff_Template.xlsx');
+  }
+
+  function handleStaffExcelUpload(event) {
+    if (!ensureXLSX()) return;
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+
+        // Read ONLY the first sheet
+        const firstSheetName = wb.SheetNames[0];
+        const sheet = wb.Sheets[firstSheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+        let headerRowIdx = -1;
+        let colCode = 1, colName = 2, colDesig = 3;
+
+        for (let i = 0; i < Math.min(rows.length, 15); i++) {
+          const r = (rows[i] || []).map(c => cleanCellText(c).toUpperCase());
+          const nameIdx = r.findIndex(h => h === 'NAME' || h === 'EMP NAME' || h === 'WORKER NAME');
+          const codeIdx = r.findIndex(h => h.includes('NSC') || h.includes('CODE') || h === 'EMP NO' || h === 'EMP ID');
+          const desigIdx = r.findIndex(h => h.includes('DESIG') || h === 'TRADE');
+
+          if (nameIdx !== -1) {
+            headerRowIdx = i;
+            colName = nameIdx;
+            if (codeIdx !== -1) colCode = codeIdx;
+            if (desigIdx !== -1) colDesig = desigIdx;
+            break;
+          }
+        }
+
+        const startRow = headerRowIdx !== -1 ? headerRowIdx + 1 : 1;
+        let added = 0;
+
+        for (let i = startRow; i < rows.length; i++) {
+          const row = rows[i];
+          if (!row || row.length === 0) continue;
+
+          const empCode = cleanCellText(row[colCode]);
+          const name = cleanCellText(row[colName]);
+          const desig = cleanCellText(row[colDesig]);
+
+          if (!name || !empCode) continue;
+          if (/^X+$/i.test(name) || /^X+$/i.test(empCode)) continue;
+          if (/[=\-_]{3,}/.test(name) || /[=\-_]{3,}/.test(empCode)) continue;
+          if (!/\d/.test(empCode)) continue;
+
+          const exists = DB.staff.some(
+            s => s.name.toLowerCase() === name.toLowerCase() && s.empCode === empCode
+          );
+          if (!exists) {
+            DB.staff.push({
+              id: 'S_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000),
+              empCode,
+              name,
+              desig
+            });
+            added++;
+          }
+        }
+
+        saveDB();
+        renderAll();
+        showToast(`Imported ${added} staff from "${firstSheetName}"`);
+      } catch (err) {
+        alert('Error reading Excel file: ' + err.message);
+      }
+      event.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function exportWorksExcel() {
+    if (!ensureXLSX()) return;
+    const filter = document.getElementById('exportWorkFilter').value;
+    const list = DB.works.filter(w => filter === 'ALL' || w.status === filter);
+    if (list.length === 0) { alert('No works to export.'); return; }
+
+    const headers = [
+      'Sl No', 'Ship No', 'Unit / Assy', 'Part Name', 'Qty', 'Completed Qty',
+      'Work Type', 'Length (mm)', 'Fit-up Length (mm)', 'Welding Length (mm)',
+      'Weight (MT)', 'Status', 'Start Date & Time', 'Completion Date & Time',
+      'Workers & Dates', 'Storage Location', 'Remarks'
+    ];
+
+    const aoa = [
+      ['COCHIN SHIPYARD LIMITED'],
+      [`Work Management Report (${filter}) - Generated on ${getNowTimestamp()}`],
+      [],
+      headers
+    ];
+
+    list.forEach((w, idx) => {
+      const workerHistory = Object.entries(w.dailyLogs || {})
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([dt, ids]) => {
+          const names = ids.map(id => {
+            const s = getStaffById(id);
+            return s ? `${s.name} (${s.empCode})` : id;
+          }).join(', ');
+          return `${dt}: ${names}`;
+        }).join(' | ');
+
+      const qty = Number(w.qty) || 1;
+      const done = Number(w.completedQty) || 0;
+      const len = Number(w.lengthMm) || 0;
+
+      aoa.push([
+        idx + 1,
+        w.shipNo,
+        w.unitName,
+        qty > 1 ? `${w.partName} (${qty}/${done})` : w.partName,
+        qty,
+        done,
+        w.workType,
+        len,
+        len * done,
+        len * 2 * done,
+        w.tonnage || 0,
+        w.status === 'Completed' ? 'Completed' : 'In Process',
+        w.startDate,
+        w.completedDate || '-',
+        workerHistory || '-',
+        w.location || '-',
+        w.remarks || '-'
+      ]);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: headers.length - 1 } }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Work_Report');
+    XLSX.writeFile(wb, `CSL_Work_Report_${getLocalToday()}.xlsx`);
+    showToast('Work Report downloaded');
+  }
+
+  function exportAttendanceExcel() {
+    if (!ensureXLSX()) return;
+    const monthVal = document.getElementById('exportAttMonth').value;
+    if (!monthVal) { alert('Select a month first.'); return; }
+    if (DB.staff.length === 0) { alert('No staff to export.'); return; }
+
+    const [year, month] = monthVal.split('-').map(Number);
+    const daysInMonth = new Date(year, month, 0).getDate();
+
+    const headers = ['SL', 'NSC1', 'NAME', 'DESIG'];
+    for (let d = 1; d <= daysInMonth; d++) headers.push(String(d));
+    headers.push('Total Present', 'Total Leave');
+
+    const aoa = [
+      ['COCHIN SHIPYARD LIMITED'],
+      [`Monthly Attendance Register - ${monthVal}`],
+      [],
+      headers
+    ];
+
+    DB.staff.forEach((s, idx) => {
+      const row = [idx + 1, s.empCode, s.name, s.desig || ''];
+      let totalP = 0, totalL = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dtKey = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const val = (DB.attendance[dtKey] && DB.attendance[dtKey][s.id]) || '';
+        row.push(val);
+        if (val === 'P') totalP++;
+        if (val === 'L') totalL++;
+      }
+      row.push(totalP, totalL);
+      aoa.push(row);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: headers.length - 1 } }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, `Attendance_${monthVal}`);
+    XLSX.writeFile(wb, `CSL_Attendance_${monthVal}.xlsx`);
+    showToast('Attendance Register downloaded');
+  }
+
+  // ==================== JSON BACKUP & RESTORE ====================
+  function exportJSONBackup() {
+    const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `CSL_Work_Manager_Backup_${getLocalToday()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('JSON Backup downloaded');
+  }
+
+  function handleJSONRestore(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!Array.isArray(parsed.staff) || !Array.isArray(parsed.works)) {
+          throw new Error('Invalid backup format.');
+        }
+        DB = {
+          staff: parsed.staff || [],
+          attendance: parsed.attendance || {},
+          pieceTable: parsed.pieceTable || [],
+          works: parsed.works || []
+        };
+        saveDB();
+        renderAll();
+        showToast('Backup restored successfully');
+      } catch (err) {
+        alert('Restore failed: ' + err.message);
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  function resetAllData() {
+    if (!confirm('Are you sure you want to delete ALL staff, attendance, piece table, and work records?')) return;
+    DB = { staff: [], attendance: {}, pieceTable: [], works: [] };
+    saveDB();
+    renderAll();
+    showToast('All data cleared');
+  }
+
+  // ==================== INIT ====================
+  (function init() {
+    loadDB();
+    const today = getLocalToday();
+    document.getElementById('globalDate').value = today;
+    document.getElementById('exportAttMonth').value = today.slice(0, 7);
+
+    document.getElementById('globalDate').addEventListener('change', renderAll);
+    document.getElementById('attSearch').addEventListener('input', renderAttendance);
+    document.getElementById('allotSearch').addEventListener('input', renderAllotment);
+    document.getElementById('workSearch').addEventListener('input', renderAllWorks);
+    document.getElementById('workStatusFilter').addEventListener('change', renderAllWorks);
+    document.getElementById('workPeriodFilter').addEventListener('change', renderAllWorks);
+
+    renderAll();
+  })();
+</script>
+</body>
+</html>
