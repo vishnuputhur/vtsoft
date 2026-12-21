@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>CSHCS - Loan Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; }
+        header { padding-top: max(24px, env(safe-area-inset-top)); }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04); }
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: white; }
+            .card-shadow { box-shadow: none; border: 1px solid #cbd5e1; }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white transition-all"></div>
+
+    <!-- ==================== 1. FALLBACK LOGIN SCREEN (If opened directly without session/link params) ==================== -->
+    <div id="login-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-900">
+        <div class="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-blue-900 text-white rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold shadow-lg">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                </div>
+                <h1 class="text-xl font-bold text-slate-900">CSHCS Loan Management</h1>
+                <p class="text-sm text-slate-500">Enter your portal PIN to continue</p>
+            </div>
+            
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1 text-center">Access PIN</label>
+                    <input type="password" id="pin-input" inputmode="numeric" maxlength="6" placeholder="••••" required
+                        class="w-full text-center text-2xl tracking-widest font-bold px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                </div>
+                <p id="login-error" class="text-red-600 text-sm text-center hidden font-medium">Invalid PIN. Please try again.</p>
+                <button type="submit" id="btn-login" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-3 rounded-xl transition shadow">
+                    Open Loan Portal <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 2. MAIN APP SCREEN ==================== -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col">
+        
+        <!-- Top Navbar -->
+        <header class="bg-blue-950 text-white sticky top-0 z-30 shadow-md no-print">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 bg-blue-800 rounded-lg flex items-center justify-center text-amber-400 shrink-0">
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                    </div>
+                    <div class="truncate">
+                        <h1 class="font-bold text-sm md:text-lg leading-tight truncate">Loan Management</h1>
+                        <p class="text-xs text-blue-300 truncate" id="user-badge">User</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <a href="index.html" class="bg-blue-800 hover:bg-blue-700 text-white font-semibold text-xs px-2.5 sm:px-3 py-2 rounded-lg transition">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Accounts
+                    </a>
+                    <button onclick="openEnquiryModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs px-2.5 sm:px-3 py-2 rounded-lg transition shadow">
+                        <i class="fa-solid fa-plus mr-1"></i> New Enquiry
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow max-w-7xl w-full mx-auto p-4 space-y-5">
+
+            <!-- SUMMARY CARDS -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white p-3.5 sm:p-4 rounded-xl border-l-4 border-amber-500 card-shadow">
+                    <p class="text-[11px] text-slate-500 font-bold uppercase">Waiting List</p>
+                    <h3 class="text-2xl font-bold text-slate-800 mt-1" id="stat-waiting">0</h3>
+                    <p class="text-[11px] text-amber-700 font-semibold mt-0.5" id="stat-waiting-amt">₹0</p>
+                </div>
+                <div class="bg-white p-3.5 sm:p-4 rounded-xl border-l-4 border-blue-600 card-shadow">
+                    <p class="text-[11px] text-slate-500 font-bold uppercase">Board Approved</p>
+                    <h3 class="text-2xl font-bold text-blue-700 mt-1" id="stat-approved">0</h3>
+                    <p class="text-[11px] text-blue-600 font-semibold mt-0.5" id="stat-approved-amt">₹0</p>
+                </div>
+                <div class="bg-white p-3.5 sm:p-4 rounded-xl border-l-4 border-emerald-600 card-shadow">
+                    <p class="text-[11px] text-slate-500 font-bold uppercase">Disbursed / Closed</p>
+                    <h3 class="text-2xl font-bold text-emerald-700 mt-1" id="stat-closed">0</h3>
+                    <p class="text-[11px] text-emerald-600 font-semibold mt-0.5" id="stat-closed-amt">₹0</p>
+                </div>
+                <div class="bg-slate-800 text-white p-3.5 sm:p-4 rounded-xl card-shadow">
+                    <p class="text-[11px] text-slate-300 font-bold uppercase">Total Enquiries</p>
+                    <h3 class="text-2xl font-bold text-amber-400 mt-1" id="stat-total">0</h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5" id="db-status">Real-time Sync</p>
+                </div>
+            </section>
+
+            <!-- TABS & SEARCH BAR -->
+            <section class="bg-white p-3 sm:p-4 rounded-xl card-shadow border border-slate-200 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 no-print">
+                <!-- Tabs -->
+                <div class="flex gap-2">
+                    <button id="tab-waiting" onclick="switchTab('WAITING')" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-blue-900 text-white shadow transition">
+                        <i class="fa-solid fa-hourglass-half mr-1"></i> Waiting List (<span id="badge-waiting">0</span>)
+                    </button>
+                    <button id="tab-closed" onclick="switchTab('CLOSED')" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        <i class="fa-solid fa-circle-check mr-1"></i> Closed / Paid (<span id="badge-closed">0</span>)
+                    </button>
+                </div>
+
+                <!-- Filters -->
+                <div class="flex flex-wrap gap-2 items-center">
+                    <input type="text" id="filter-search" oninput="renderLoans()" placeholder="Search applicant, code, added by..." class="flex-grow md:w-56 px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500">
+                    <select id="filter-stage" onchange="renderLoans()" class="px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
+                        <option value="ALL">All Stages</option>
+                        <option value="1">1. Enquiry Logged</option>
+                        <option value="2">2. Form Issued</option>
+                        <option value="3">3. Signed Form Received</option>
+                        <option value="4">4. Board Approved</option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- LOANS LIST CONTAINER -->
+            <section id="loans-container" class="space-y-4">
+                <!-- Cards injected by JS -->
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== 3. ADD / EDIT ENQUIRY MODAL ==================== -->
+    <div id="enquiry-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl my-8">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <div>
+                    <h3 id="modal-title" class="text-lg font-bold text-slate-900">New Loan Enquiry</h3>
+                    <p class="text-xs text-slate-500">Logged by: <b id="modal-logged-by" class="text-blue-700"></b></p>
+                </div>
+                <button onclick="closeEnquiryModal()" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form id="enquiry-form" class="space-y-3.5">
+                <input type="hidden" id="edit-loan-id">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Enquiry Date *</label>
+                        <input type="date" id="loan-date" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Emp / Member Code</label>
+                        <input type="text" id="loan-code" placeholder="e.g. 4250" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Applicant Full Name *</label>
+                    <input type="text" id="loan-applicant" placeholder="Enter member's name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number</label>
+                        <input type="tel" id="loan-phone" placeholder="10-digit mobile" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Requested Amount (₹) *</label>
+                        <input type="number" step="1" min="1" id="loan-amount" placeholder="e.g. 500000" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Purpose / Remarks</label>
+                    <textarea id="loan-remarks" rows="2" placeholder="House repair, construction, urgency notes..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t">
+                    <button type="button" onclick="closeEnquiryModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm font-medium">Cancel</button>
+                    <button type="submit" id="btn-save-loan" class="px-5 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-lg text-sm font-semibold shadow">
+                        <i class="fa-solid fa-check mr-1"></i> Save Enquiry
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT & FIREBASE LOGIC ==================== -->
+    <script>
+        // 1. FIREBASE CONFIGURATION (vtsoftbank)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCAm8GPKNQ0vISkGrO_7vWQhqXVShfz0h8",
+            authDomain: "vtsoftbank.firebaseapp.com",
+            projectId: "vtsoftbank",
+            storageBucket: "vtsoftbank.firebasestorage.app",
+            messagingSenderId: "712054639914",
+            appId: "1:712054639914:web:c23ac59056ee4161f1a253",
+            measurementId: "G-GQWERRKWZD"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.firestore();
+
+        // 2. LOAN STAGES DEFINITION
+        const STAGES = [
+            { step: 1, key: 'ENQUIRY',        label: 'Enquiry Logged',       short: 'Enquiry',   icon: 'fa-file-circle-question', color: 'amber' },
+            { step: 2, key: 'FORM_ISSUED',    label: 'Form Issued',          short: 'Issued',    icon: 'fa-file-export',          color: 'sky' },
+            { step: 3, key: 'FORM_SUBMITTED', label: 'Signed Form Received', short: 'Signed',    icon: 'fa-file-signature',       color: 'indigo' },
+            { step: 4, key: 'BOARD_APPROVED', label: 'Board Approved',       short: 'Approved',  icon: 'fa-gavel',                color: 'blue' },
+            { step: 5, key: 'DISBURSED',      label: 'Amount Paid / Closed', short: 'Paid',      icon: 'fa-circle-check',         color: 'emerald' }
+        ];
+
+        const DEFAULT_USERS = {
+            "9999": { name: "Vishnu T (Treasurer)", role: "TREASURER" }
+        };
+
+        let appUsers = { ...DEFAULT_USERS };
+        let currentUser = null;
+        let allLoans = [];
+        let activeTab = 'WAITING'; // 'WAITING' or 'CLOSED'
+
+        // Helpers
+        function esc(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+        }
+
+        const formatINR = (num) => "₹" + Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+
+        function formatDateTime(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
+                   d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function showToast(msg, isError = false) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white transition-all ${isError ? 'bg-red-600' : 'bg-emerald-600'}`;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        // 3. ROLE & USER RESOLUTION (Reads from URL Query Params OR sessionStorage from index.html)
+        async function loadUsersConfig() {
+            try {
+                const doc = await db.collection('settings').doc('app_config').get();
+                if (doc.exists && doc.data().users && Object.keys(doc.data().users).length > 0) {
+                    appUsers = doc.data().users;
+                }
+            } catch (e) {
+                console.warn("Using default users config");
+            }
+        }
+
+        function resolveIncomingUser() {
+            // Priority 1: URL Parameters passed from index.html (e.g., loans.html?name=...&role=TREASURER&pin=9999)
+            const params = new URLSearchParams(window.location.search);
+            const urlRole = params.get('role');
+            const urlName = params.get('name');
+            const urlPin  = params.get('pin');
+
+            if (urlRole && urlName) {
+                const userObj = {
+                    name: urlName.trim(),
+                    role: urlRole.trim().toUpperCase(),
+                    pin: urlPin ? urlPin.trim() : ''
+                };
+                sessionStorage.setItem('cshcs_user_v3', JSON.stringify(userObj));
+                return userObj;
+            }
+
+            // Priority 2: Shared sessionStorage set by index.html
+            const saved = sessionStorage.getItem('cshcs_user_v3');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.name && parsed.role) {
+                        return parsed;
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        window.onload = async () => {
+            await loadUsersConfig();
+            const resolved = resolveIncomingUser();
+            if (resolved) {
+                currentUser = resolved;
+                initApp();
+            } else {
+                // Show fallback PIN login if opened standalone
+                document.getElementById('login-screen').classList.remove('hidden');
+            }
+        };
+
+        // Fallback Login Handler
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-login');
+            btn.disabled = true;
+            await loadUsersConfig();
+
+            const pin = document.getElementById('pin-input').value.trim();
+            if (appUsers[pin]) {
+                currentUser = { pin, ...appUsers[pin] };
+                sessionStorage.setItem('cshcs_user_v3', JSON.stringify(currentUser));
+                document.getElementById('login-error').classList.add('hidden');
+                initApp();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+            btn.disabled = false;
+        });
+
+        function initApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            document.getElementById('user-badge').innerText = `${currentUser.name} (${currentUser.role})`;
+            document.getElementById('loan-date').valueAsDate = new Date();
+            listenToLoans();
+        }
+
+        // 4. REAL-TIME FIRESTORE LISTENER
+        function listenToLoans() {
+            db.collection('loan_enquiries').onSnapshot((snapshot) => {
+                allLoans = [];
+                snapshot.forEach((doc) => {
+                    allLoans.push({ id: doc.id, ...doc.data() });
+                });
+                // Sort newest first
+                allLoans.sort((a, b) => ((b.enquiryDate || '').localeCompare(a.enquiryDate || '')) || ((b.createdAt || 0) - (a.createdAt || 0)));
+                updateStats();
+                renderLoans();
+            }, (err) => {
+                document.getElementById('db-status').innerText = "Error: " + err.code;
+                showToast("Firestore Error: " + err.message, true);
+            });
+        }
+
+        function updateStats() {
+            const waiting = allLoans.filter(l => (l.stage || 1) < 5);
+            const approved = allLoans.filter(l => (l.stage || 1) === 4);
+            const closed = allLoans.filter(l => (l.stage || 1) >= 5);
+
+            const sumAmt = (arr) => arr.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+            document.getElementById('stat-waiting').innerText = waiting.length;
+            document.getElementById('stat-waiting-amt').innerText = formatINR(sumAmt(waiting));
+
+            document.getElementById('stat-approved').innerText = approved.length;
+            document.getElementById('stat-approved-amt').innerText = formatINR(sumAmt(approved));
+
+            document.getElementById('stat-closed').innerText = closed.length;
+            document.getElementById('stat-closed-amt').innerText = formatINR(sumAmt(closed));
+
+            document.getElementById('stat-total').innerText = allLoans.length;
+
+            document.getElementById('badge-waiting').innerText = waiting.length;
+            document.getElementById('badge-closed').innerText = closed.length;
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            const btnW = document.getElementById('tab-waiting');
+            const btnC = document.getElementById('tab-closed');
+            const stageFilter = document.getElementById('filter-stage');
+
+            if (tab === 'WAITING') {
+                btnW.className = "flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-blue-900 text-white shadow transition";
+                btnC.className = "flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                stageFilter.classList.remove('hidden');
+            } else {
+                btnC.className = "flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-700 text-white shadow transition";
+                btnW.className = "flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                stageFilter.classList.add('hidden');
+                stageFilter.value = 'ALL';
+            }
+            renderLoans();
+        }
+
+        // 5. RENDER LOAN CARDS
+        function renderLoans() {
+            const container = document.getElementById('loans-container');
+            container.innerHTML = '';
+
+            const search = document.getElementById('filter-search').value.toLowerCase().trim();
+            const stageFilter = document.getElementById('filter-stage').value;
+
+            const filtered = allLoans.filter(l => {
+                const st = l.stage || 1;
+                if (activeTab === 'WAITING' && st >= 5) return false;
+                if (activeTab === 'CLOSED' && st < 5) return false;
+                if (activeTab === 'WAITING' && stageFilter !== 'ALL' && String(st) !== stageFilter) return false;
+
+                if (search) {
+                    const matchName = (l.applicantName || '').toLowerCase().includes(search);
+                    const matchCode = (l.memberCode || '').toLowerCase().includes(search);
+                    const matchAdded = (l.addedBy || '').toLowerCase().includes(search);
+                    const matchPhone = (l.phone || '').toLowerCase().includes(search);
+                    if (!matchName && !matchCode && !matchAdded && !matchPhone) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-xl p-10 text-center text-slate-400 card-shadow border border-slate-200">
+                        <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-300"></i>
+                        <p class="text-sm font-medium">No loan records in ${activeTab === 'WAITING' ? 'Waiting List' : 'Closed List'}.</p>
+                    </div>`;
+                return;
+            }
+
+            const isTreasurer = currentUser.role === 'TREASURER';
+
+            filtered.forEach(loan => {
+                const currentStage = loan.stage || 1;
+                const stageObj = STAGES.find(s => s.step === currentStage) || STAGES[0];
+                const isClosed = currentStage >= 5;
+
+                // Build 5-Step Interactive Stepper
+                let stepperHtml = '<div class="grid grid-cols-5 gap-1.5 mt-4">';
+                STAGES.forEach(s => {
+                    const isDone = currentStage >= s.step;
+                    const isCurrent = currentStage === s.step;
+                    const isNext = s.step === currentStage + 1;
+
+                    let boxClass = 'bg-slate-100 text-slate-400 border-slate-200';
+                    if (isDone) {
+                        boxClass = isClosed 
+                            ? 'bg-emerald-600 text-white border-emerald-700' 
+                            : 'bg-blue-700 text-white border-blue-800';
+                    } else if (isNext) {
+                        boxClass = 'bg-amber-50 text-amber-800 border-amber-400 border-dashed hover:bg-amber-100 cursor-pointer';
+                    }
+
+                    const clickableAttr = !isClosed 
+                        ? `onclick="updateLoanStage('${esc(loan.id)}', ${s.step})"` 
+                        : '';
+
+                    stepperHtml += `
+                        <button type="button" ${clickableAttr} title="Set status: ${s.label}"
+                            class="flex flex-col items-center justify-center p-2 rounded-lg border text-center transition ${boxClass} ${!isClosed ? 'cursor-pointer' : 'cursor-default'}">
+                            <i class="fa-solid ${s.icon} text-xs sm:text-sm mb-1"></i>
+                            <span class="text-[10px] sm:text-[11px] font-bold leading-tight">${s.short}</span>
+                        </button>
+                    `;
+                });
+                stepperHtml += '</div>';
+
+                // Next Action Quick Button
+                let nextActionHtml = '';
+                if (!isClosed) {
+                    const nextStage = STAGES.find(s => s.step === currentStage + 1);
+                    if (nextStage) {
+                        const btnColor = nextStage.step === 5 
+                            ? 'bg-emerald-600 hover:bg-emerald-700' 
+                            : 'bg-blue-700 hover:bg-blue-800';
+                        nextActionHtml = `
+                            <button onclick="updateLoanStage('${esc(loan.id)}', ${nextStage.step})" 
+                                class="${btnColor} text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">
+                                <i class="fa-solid ${nextStage.icon} mr-1"></i> Mark: ${nextStage.label}
+                            </button>
+                        `;
+                    }
+                } else if (isTreasurer) {
+                    nextActionHtml = `
+                        <button onclick="updateLoanStage('${esc(loan.id)}', 4)" 
+                            class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Reopen to Waiting List
+                        </button>
+                    `;
+                }
+
+                // History / Audit Log
+                let historyHtml = '';
+                if (Array.isArray(loan.history) && loan.history.length > 0) {
+                    const lastLog = loan.history[loan.history.length - 1];
+                    historyHtml = `
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap justify-between items-center gap-2 text-[11px] text-slate-500">
+                            <span>
+                                <i class="fa-solid fa-clock-rotate-left mr-1 text-slate-400"></i>
+                                Last Update: <b class="text-slate-700">${esc(lastLog.label)}</b> by <b>${esc(lastLog.by)}</b> (${esc(lastLog.role)}) on ${formatDateTime(lastLog.at)}
+                            </span>
+                            <button onclick="toggleHistory('hist-${esc(loan.id)}')" class="text-blue-700 font-semibold hover:underline">
+                                View Full Log (${loan.history.length})
+                            </button>
+                        </div>
+                        <div id="hist-${esc(loan.id)}" class="hidden mt-2 bg-slate-50 rounded-lg p-2.5 space-y-1 text-[11px] text-slate-600 border border-slate-200">
+                            ${loan.history.map(h => `
+                                <div class="flex justify-between gap-2">
+                                    <span>• <b>${esc(h.label)}</b> — ${esc(h.by)} <span class="text-slate-400">(${esc(h.role)})</span></span>
+                                    <span class="text-slate-400 whitespace-nowrap">${formatDateTime(h.at)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+
+                // Treasurer Edit / Delete Buttons
+                const adminBtns = isTreasurer ? `
+                    <button onclick="editLoan('${esc(loan.id)}')" title="Edit Details" class="bg-slate-100 hover:bg-blue-100 text-blue-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button onclick="deleteLoan('${esc(loan.id)}')" title="Delete Record" class="bg-slate-100 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg text-xs font-semibold">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                ` : '';
+
+                const cardBorder = isClosed ? 'border-l-4 border-l-emerald-600' : (currentStage === 4 ? 'border-l-4 border-l-blue-600' : 'border-l-4 border-l-amber-500');
+                const badgeBg = isClosed ? 'bg-emerald-100 text-emerald-800' : (currentStage === 4 ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800');
+
+                const card = `
+                    <div class="bg-white rounded-xl p-4 sm:p-5 card-shadow border border-slate-200 ${cardBorder}">
+                        <!-- Top Row -->
+                        <div class="flex flex-col sm:flex-row justify-between items-start gap-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-base sm:text-lg font-bold text-slate-900">${esc(loan.applicantName)}</h3>
+                                    ${loan.memberCode ? `<span class="text-xs font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold">Code: ${esc(loan.memberCode)}</span>` : ''}
+                                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeBg}">
+                                        ${stageObj.step}. ${stageObj.label}
+                                    </span>
+                                </div>
+                                <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                                    <span><i class="fa-regular fa-calendar mr-1"></i>Enquiry Date: <b>${esc(loan.enquiryDate)}</b></span>
+                                    ${loan.phone ? `<span><i class="fa-solid fa-phone mr-1"></i><a href="tel:${esc(loan.phone)}" class="text-blue-700 font-semibold">${esc(loan.phone)}</a></span>` : ''}
+                                    <span><i class="fa-solid fa-user-tie mr-1"></i>Added by: <b class="text-slate-700">${esc(loan.addedBy)}</b> (${esc(loan.addedRole || 'MEMBER')})</span>
+                                </div>
+                                ${loan.remarks ? `<p class="text-xs text-slate-600 mt-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100"><i class="fa-regular fa-note-sticky mr-1 text-slate-400"></i>${esc(loan.remarks)}</p>` : ''}
+                            </div>
+
+                            <div class="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-2 shrink-0">
+                                <div class="text-xl font-extrabold text-slate-900">${formatINR(loan.amount)}</div>
+                                <div class="flex items-center gap-1.5 no-print">
+                                    ${nextActionHtml}
+                                    ${adminBtns}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5-Stage Progress Stepper -->
+                        ${stepperHtml}
+
+                        <!-- Audit Trail -->
+                        ${historyHtml}
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        function toggleHistory(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('hidden');
+        }
+
+        // 6. UPDATE LOAN STATUS STAGE
+        async function updateLoanStage(loanId, newStep) {
+            const loan = allLoans.find(l => l.id === loanId);
+            if (!loan) return;
+
+            const currentStage = loan.stage || 1;
+            if (newStep === currentStage) return;
+
+            const targetStage = STAGES.find(s => s.step === newStep);
+            if (!targetStage) return;
+
+            // Confirm before closing/paying or moving backwards
+            if (newStep === 5) {
+                if (!confirm(`Confirm that ${formatINR(loan.amount)} has been PAID to ${loan.applicantName}?\n\nThis will move the loan out of the Waiting List to Closed.`)) {
+                    return;
+                }
+            } else if (newStep < currentStage) {
+                if (currentUser.role !== 'TREASURER') {
+                    showToast("Only Treasurer can revert a status backwards.", true);
+                    return;
+                }
+                if (!confirm(`Revert status of ${loan.applicantName} back to "${targetStage.label}"?`)) {
+                    return;
+                }
+            }
+
+            const newLogEntry = {
+                step: newStep,
+                label: targetStage.label,
+                by: currentUser.name,
+                role: currentUser.role,
+                at: Date.now()
+            };
+
+            const updatedHistory = Array.isArray(loan.history) ? [...loan.history, newLogEntry] : [newLogEntry];
+
+            try {
+                await db.collection('loan_enquiries').doc(loanId).update({
+                    stage: newStep,
+                    statusKey: targetStage.key,
+                    history: updatedHistory,
+                    updatedAt: Date.now()
+                });
+                showToast(newStep === 5 ? "Loan marked Paid & Closed!" : `Updated to: ${targetStage.label}`);
+            } catch (err) {
+                showToast("Update failed: " + err.message, true);
+            }
+        }
+
+        // 7. ADD / EDIT ENQUIRY MODAL HANDLERS
+        function openEnquiryModal() {
+            document.getElementById('enquiry-form').reset();
+            document.getElementById('edit-loan-id').value = '';
+            document.getElementById('loan-date').valueAsDate = new Date();
+            document.getElementById('modal-title').innerText = "New Loan Enquiry";
+            document.getElementById('modal-logged-by').innerText = `${currentUser.name} (${currentUser.role})`;
+            document.getElementById('btn-save-loan').innerHTML = '<i class="fa-solid fa-check mr-1"></i> Save Enquiry';
+
+            document.getElementById('enquiry-modal').classList.remove('hidden');
+            document.getElementById('enquiry-modal').classList.add('flex');
+        }
+
+        function closeEnquiryModal() {
+            document.getElementById('enquiry-modal').classList.add('hidden');
+            document.getElementById('enquiry-modal').classList.remove('flex');
+        }
+
+        function editLoan(id) {
+            const loan = allLoans.find(l => l.id === id);
+            if (!loan) return;
+            document.getElementById('edit-loan-id').value = loan.id;
+            document.getElementById('loan-date').value = loan.enquiryDate || '';
+            document.getElementById('loan-code').value = loan.memberCode || '';
+            document.getElementById('loan-applicant').value = loan.applicantName || '';
+            document.getElementById('loan-phone').value = loan.phone || '';
+            document.getElementById('loan-amount').value = loan.amount || '';
+            document.getElementById('loan-remarks').value = loan.remarks || '';
+
+            document.getElementById('modal-title').innerText = "Edit Loan Enquiry";
+            document.getElementById('modal-logged-by').innerText = `${currentUser.name} (${currentUser.role})`;
+            document.getElementById('btn-save-loan').innerHTML = '<i class="fa-solid fa-save mr-1"></i> Update Enquiry';
+
+            document.getElementById('enquiry-modal').classList.remove('hidden');
+            document.getElementById('enquiry-modal').classList.add('flex');
+        }
+
+        document.getElementById('enquiry-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-save-loan');
+            btn.disabled = true;
+
+            const editId = document.getElementById('edit-loan-id').value.trim();
+            const payload = {
+                enquiryDate: document.getElementById('loan-date').value,
+                memberCode: document.getElementById('loan-code').value.trim(),
+                applicantName: document.getElementById('loan-applicant').value.trim(),
+                phone: document.getElementById('loan-phone').value.trim(),
+                amount: parseFloat(document.getElementById('loan-amount').value),
+                remarks: document.getElementById('loan-remarks').value.trim()
+            };
+
+            try {
+                if (editId) {
+                    await db.collection('loan_enquiries').doc(editId).update({
+                        ...payload,
+                        editedBy: currentUser.name,
+                        updatedAt: Date.now()
+                    });
+                    showToast("Loan enquiry updated!");
+                } else {
+                    await db.collection('loan_enquiries').add({
+                        ...payload,
+                        stage: 1,
+                        statusKey: 'ENQUIRY',
+                        addedBy: currentUser.name,
+                        addedRole: currentUser.role,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                        history: [{
+                            step: 1,
+                            label: 'Enquiry Logged',
+                            by: currentUser.name,
+                            role: currentUser.role,
+                            at: Date.now()
+                        }]
+                    });
+                    showToast("Loan enquiry added to Waiting List!");
+                }
+                closeEnquiryModal();
+            } catch (err) {
+                showToast("Save failed: " + err.message, true);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        async function deleteLoan(id) {
+            const loan = allLoans.find(l => l.id === id);
+            if (!loan) return;
+            if (confirm(`Permanently delete loan enquiry for ${loan.applicantName}?`)) {
+                try {
+                    await db.collection('loan_enquiries').doc(id).delete();
+                    showToast("Record deleted.");
+                } catch (err) {
+                    showToast("Delete failed: " + err.message, true);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
